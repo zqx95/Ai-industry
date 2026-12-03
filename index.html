@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 产业链上下游地图</title>
+
+<style>
+/* VOICE: graphics desk, calm and exact; the finding is the title
+   IDEA: a geological core sample of the AI economy, strata from apps down to EUV
+   PICTURE: the stacked strata themselves, coloured by how hard the bottleneck is
+   COLOUR and TYPE: navy ground, weather scale red/yellow/teal; Red Hat Display + Noto Sans SC
+   LAYOUT: title band, filter row, strata full width with money/goods rail, hover cards */
+:root{color-scheme:dark;--bg:#0b1433;--bg2:#121d45;--ink:#eef1fb;--mut:#a8b1d6;--line:#2a3670;--r:#e8452c;--o:#f7e463;--g:#4fc1c6;--n:#7a86b8;--x:#c6b8ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text","Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,3.5vw,52px) max(4vw,16px);max-width:1320px;margin:0 auto}
+h1{font:800 clamp(30px,4.4vw,48px)/1.08 "Red Hat Display","Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;margin:0 0 12px;text-wrap:balance;letter-spacing:-.01em}
+.lede{color:var(--mut);max-width:70ch;margin:0}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:22px}
+.pill{font:500 14px "Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:0 16px;min-height:44px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.pill[aria-pressed=true]{border-color:var(--ink);background:#1b2860}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.r .dot,.dot.r{background:var(--r)}.dot.o{background:var(--o)}.dot.g{background:var(--g)}
+#q{font:16px "Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:999px;min-height:44px;padding:0 18px;width:min(280px,100%);margin-left:auto}
+:focus-visible{outline:2px solid var(--o);outline-offset:2px}
+.map{display:grid;grid-template-columns:56px minmax(0,1fr);gap:0 14px;margin-top:22px}
+.rail{position:relative;grid-row:1/-1}
+.rail .ln{position:absolute;top:0;bottom:0;width:2px;background:linear-gradient(var(--line),var(--line))}
+.rail .a{left:14px}.rail .b{left:38px}
+.rail span{position:absolute;font-size:13px;color:var(--mut);writing-mode:vertical-rl;background:var(--bg);padding:6px 0}
+.rail .t1{left:6px;top:30%}.rail .t2{left:30px;top:62%}
+.stack{display:flex;flex-direction:column;gap:6px}
+.layer{border-radius:10px;background:var(--bg2);border:1px solid var(--line);overflow:hidden;transition:opacity .2s}
+.layer.dim{opacity:.28}
+.layer.bandx{background:#161a4a;border:1px dashed #6f64c9}
+.lh{display:grid;grid-template-columns:150px minmax(0,1fr) 180px;gap:14px;align-items:center;padding:12px 16px;cursor:pointer;width:100%;background:none;border:0;color:inherit;text-align:left;font:inherit}
+.lh::before{content:"";grid-column:1/-1;display:none}
+.lv{position:relative;padding-left:18px}
+.lv::before{content:"";position:absolute;left:0;top:4px;bottom:4px;width:6px;border-radius:3px;background:var(--c)}
+.ln1{font:800 17px "Red Hat Display","Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;display:block}
+.ln2{font-size:13px;color:var(--mut);display:block}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:500 14px "Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;color:var(--ink);background:#0e1838;border:1px solid var(--line);border-radius:7px;padding:6px 10px;min-height:36px;cursor:help}
+.chip small{color:var(--mut);font-size:13px;margin-left:3px}
+.chip:hover,.chip:focus-visible,.chip.hit{border-color:var(--o);background:#1d2a66}
+.chip.miss{opacity:.3}
+.chip.deep::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--o);margin-left:6px;vertical-align:2px}
+.st{justify-self:end;text-align:right;font-size:14px}
+.st b{display:inline-block;font:800 13px "Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;color:#0b1433;background:var(--c);border-radius:5px;padding:2px 8px;margin-bottom:3px}
+.st span{display:block;color:var(--mut);font-size:13px}
+.ev{display:none;padding:0 16px 14px 182px;color:#cfd5ee;font-size:14.5px}
+.layer.open .ev{display:block}
+.ev li{margin-bottom:5px}.ev ul{margin:0;padding-left:18px}
+.hint{font-size:13px;color:var(--mut);margin-top:10px}
+.tl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:14px}
+.tl div{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:14px}
+.tl b{font:800 18px "Red Hat Display","PingFang SC","Microsoft YaHei",sans-serif;display:block;margin-bottom:4px}
+.tl p{margin:0;font-size:14px;color:#cfd5ee}
+h2{font:800 24px/1.2 "Red Hat Display","Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;margin:0}
+#tip{position:fixed;z-index:9;width:min(380px,calc(100vw - 24px));background:#f6f7fc;color:#141a33;border-radius:12px;padding:16px 18px;box-shadow:0 18px 50px rgba(0,0,0,.45);pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .12s,transform .12s;font-size:14.5px;line-height:1.5}
+#tip.on{opacity:1;transform:none}
+#tip.pin{pointer-events:auto;max-height:min(78vh,640px);overflow-y:auto;width:min(460px,calc(100vw - 24px))}
+#tip .more{margin-top:10px;font-size:13px;font-weight:700;color:#3b4fd8}
+#tip .nx{font-size:13px;color:#3b4fd8;margin-top:3px}
+#tip .er{margin-top:2px}
+#tip .src{font-size:12.5px;color:#5a628a;margin-top:4px}
+#tip h3{font:800 19px/1.2 "Red Hat Display","Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;margin:0}
+#tip .tk{color:#5a628a;font-size:13px;margin:2px 0 8px}
+#tip .k{font-weight:700;font-size:13px;color:#3b4fd8;margin:10px 0 3px}
+#tip p{margin:0}
+#tip ul{margin:0;padding-left:16px}#tip li{margin-bottom:3px}
+#tip .d{color:#5a628a;font-variant-numeric:tabular-nums;white-space:nowrap;margin-right:4px}
+#tip .also{font-size:13px;color:#5a628a;margin-top:10px}
+#tip .x{position:absolute;right:8px;top:6px;border:0;background:none;font-size:22px;color:#5a628a;width:36px;height:36px;cursor:pointer;display:none}
+#tip.pin .x{display:block}
+.sub2{color:var(--mut);margin:8px 0 0;max-width:70ch}
+.rig{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:20px;margin-top:16px;align-items:start}
+.rigfig{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:8px}
+.rigfig svg{display:block;width:100%;height:auto}
+#rsvg .pt{cursor:pointer}#rsvg .pt:hover polygon,#rsvg .pt.on polygon{stroke:var(--o);stroke-width:1.6}
+#rsvg .plab{fill:var(--mut);font:500 13px "Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;cursor:pointer}#rsvg .plab.on{fill:var(--o)}
+.plist{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.plist button{font:500 13.5px "Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;color:var(--ink);background:#0e1838;border:1px solid var(--line);border-radius:7px;min-height:36px;padding:4px 10px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.plist button.on,.plist button:hover{border-color:var(--o);background:#1d2a66}
+.pcard{background:#f6f7fc;color:#141a33;border-radius:12px;padding:16px 18px;font-size:14.5px;line-height:1.5;min-height:260px}
+.pcard h3{font:800 20px/1.2 "Red Hat Display","Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;margin:0 0 6px}
+.pcard .pf{margin:0 0 10px}.pcard ul{margin:0;padding-left:16px}.pcard li{margin-bottom:3px}
+.pcard .k2{font-weight:700;font-size:13px;color:#3b4fd8;margin:10px 0 3px}
+.pv b{display:inline-block;background:var(--c);color:#0b1433;border-radius:5px;padding:1px 8px;font-size:13px;margin-right:6px}
+.fl{fill:none;stroke-width:2.2;stroke-dasharray:7 6;stroke-linecap:round;pointer-events:none;animation:fl 1.1s linear infinite}
+@keyframes fl{to{stroke-dashoffset:-26}}
+.fl-d{stroke:#7cc4ff}.fl-p{stroke:#ffd166}.fl-h{stroke:#ff8a65}
+#rsvg.no-d .fl-d,#rsvg.no-p .fl-p,#rsvg.no-h .fl-h{display:none}
+.fsw{display:inline-block;width:16px;height:4px;border-radius:2px}.fsw.d{background:#7cc4ff}.fsw.p{background:#ffd166}.fsw.h{background:#ff8a65}
+.flw[aria-pressed=false]{opacity:.5}
+.fgap{flex:1}
+.pill[hidden]{display:none}
+#rsvg rect.pt:hover,#rsvg rect.pt.on,#rsvg g.pt.on rect{stroke:var(--o);stroke-width:2}
+#rsvg path.tube.on,#rsvg path.tube:hover{stroke:#ffcf9f}
+#rsvg [data-z]{cursor:zoom-in}
+#rsvg .blab{fill:var(--ink);font:700 14px "Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif}
+#rsvg .slab{fill:var(--mut);font:12.5px "Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif}
+#rsvg .ilab{fill:#eef1fb;font:500 12.5px "Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;pointer-events:none}
+.kitintro{margin-top:14px;background:#1b2350;border:1px solid var(--line);border-radius:10px;padding:12px 16px;max-width:980px;color:#dfe4f7;font-size:15px}
+.kitintro b{color:var(--o)}
+.pcard .kit{background:#fff4d6;border-radius:8px;padding:8px 10px;margin:4px 0 6px}
+.pcard .kit b{display:block;color:#6b3d05;font-size:14px}.pcard .kit span{color:#4a3a1a;font-size:14px}
+.lvd{color:#cfd5ee;font-size:14.5px;margin:10px 2px 0}
+.pcard .zm{margin-top:10px;font-weight:700;color:#3b4fd8;font-size:13.5px}
+@media(max-width:860px){.rig{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:860px){.lh{grid-template-columns:minmax(0,1fr) auto}.chips{grid-column:1/-1;grid-row:2}.ev{padding-left:16px}.tl{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:600px){.map{grid-template-columns:minmax(0,1fr)}.rail{display:none}#q{margin-left:0;width:100%}.tl{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.fl{animation:none}}
+</style></head><body>
+<header class="band">
+<h1>AI 的瓶颈正在往下沉：从机房电力，沉到存储、晶圆和 EUV</h1>
+<div class="ctl" role="group" aria-label="视图"><button class="pill mode" data-m="us" aria-pressed="true">美国链</button><button class="pill mode" data-m="cn" aria-pressed="false">中国链</button></div>
+<div class="ctl" role="group" aria-label="筛选" style="margin-top:10px">
+<button class="pill" data-f="all" aria-pressed="true">全部</button>
+<button class="pill" data-f="r" aria-pressed="false"><i class="dot r"></i>硬瓶颈</button>
+<button class="pill" data-f="o" aria-pressed="false"><i class="dot o"></i>紧张/有缺口</button>
+<button class="pill" data-f="g" aria-pressed="false"><i class="dot g"></i>不是供给瓶颈</button>
+<input id="q" type="search" placeholder="搜公司或代码，如 台积电 / ASML" aria-label="搜索公司">
+</div>
+<div class="map">
+<div class="rail" aria-hidden="true"><i class="ln a"></i><i class="ln b"></i><span class="t1">资金：自上而下购买产能</span><span class="t2">产品：自下而上交付</span></div>
+<div class="stack" id="stack"></div>
+</div>
+<p class="hint">虚线框的两条是横跨全图的因素。带黄点的公司有研究档案或深度拆解，点击可查看完整内容。同一家公司可能出现在多层（如谷歌：模型、云、芯片），卡片会写明它在当前这一层的角色。</p>
+</header>
+<section class="band" id="rig">
+<h2>一台 AI 服务器里有什么：机柜 → 计算托盘 → GPU 封装</h2>
+<p class="sub2">以 GB300 NVL72 为例，逐级放大。把鼠标放在部件上（手机上点一下）看作用、供应商和瓶颈；点计算托盘或 GPU 封装进入下一级。三种流向可以分别开关。</p>
+<div class="kitintro"><b>用一家中央厨房来理解：</b>数据中心是餐饮集团的中央厨房园区，一个机柜是一间后厨，一块计算托盘是一个灶台工位，GPU 是灶眼和大厨，HBM 是锅边伸手就够的备菜盘，系统内存是工位下的小冰箱，SSD 是工位抽屉，存储集群是中央仓库。数据是食材，电是燃气，热是要排走的废热。越靠近锅的地方拿得越快、空间越小，所以 HBM 最贵也最抢手。</div>
+<div class="ctl" role="group" aria-label="供应链"><button class="pill mode" data-m="us" aria-pressed="true">美国链</button><button class="pill mode" data-m="cn" aria-pressed="false">中国链</button></div>
+<div class="ctl" role="group" aria-label="层级" style="margin-top:10px"><button class="pill lvb" data-l="rack" aria-pressed="true">① 机柜</button><button class="pill lvb" data-l="tray" aria-pressed="false">② 计算托盘</button><button class="pill lvb" data-l="pkg" aria-pressed="false">③ GPU 封装</button><button class="pill" id="lvup" hidden>↑ 返回上一级</button>
+<span class="fgap"></span><button class="pill flw" data-t="d" aria-pressed="true"><i class="fsw d"></i>数据（食材）</button><button class="pill flw" data-t="p" aria-pressed="true"><i class="fsw p"></i>电（燃气）</button><button class="pill flw" data-t="h" aria-pressed="true"><i class="fsw h"></i>热（废热）</button></div>
+<div class="rig">
+<div><div class="rigfig"><svg id="rsvg" viewBox="0 0 820 540" role="img" aria-label="AI 服务器逐级分解图"></svg></div><p class="lvd" id="lvd"></p></div>
+<div class="rigside"><ul class="plist" id="plist"></ul><div class="pcard" id="pcard" aria-live="polite"></div></div>
+</div>
+<p class="hint">标 * 的供应商来自公开常识补充，outputs 中没有相关资料。中国链显示对应环节的国产供应商，结构仍以 NVL72 为例，华为超节点的实际布局不同。</p>
+</section>
+<section class="band">
+<h2>瓶颈是怎么迁移的</h2>
+<div class="tl" id="tl"></div>
+</section>
+<div id="tip" role="tooltip"><button class="x" aria-label="关闭">×</button><div id="tipc"></div></div>
+<script>
+{
+const C={r:'var(--r)',o:'var(--o)',g:'var(--g)',x:'var(--x)'};
+const LB={r:'硬瓶颈',o:'紧张',g:'非供给瓶颈',x:'横向因素'};
+const CO={
+TSLA:['特斯拉','TSLA','电动车、FSD 自动驾驶、Robotaxi 和人形机器人 Optimus，同时卖 Megapack 储能。',[['10/25','下调资本开支（美股侃热点）']]],
+AAPL:['苹果','AAPL','iPhone、Mac 等终端加订阅服务，AI 以端侧和 Siri 为主。',[['11/07','FQ4 收入 1144.8 亿美元，同比 +12%'],['10/11','iPhone 18 Pro 因存储涨价，起售价涨 100 美元']]],
+MSFT:['微软','MSFT','Azure 云、Office/Copilot 和 Windows，既卖 AI 应用也卖算力。',[['11/12','Anthropic 发布 Claude Sheets 等办公工具，微软盘中跌 3%'],['10/14','计划 2032 年数据中心容量增至 38GW 以上']]],
+CRM:['赛富时','CRM','企业 CRM 软件龙头，正在把 AI 智能体卖进企业流程。',[]],
+PLTR:['帕兰提尔','PLTR','面向政府和企业的数据分析与 AI 平台。',[['11/07','三季报稳健超预期，但前瞻指标放缓']]],
+ANT:['Anthropic','ANT','Claude 模型的开发商，前沿实验室之一，11 月在纳斯达克上市。',[['12/01','宣布下一代模型训练推迟至少 6 周，股价重回 100 美元上方'],['11/19','上市，募资超 900 亿美元，史上最大 IPO；次日大跌'],['11月','10 月 ARR 823 亿美元，环比 +7.2%']]],
+OAI:['OpenAI','未上市','ChatGPT 和 GPT 系列模型的开发商。',[['12/01','200 亿美元融资难敲定，IPO 推迟到明年上半年；上季经营亏损 135 亿美元（FT）']]],
+GOOGL:['谷歌','GOOGL','搜索广告、YouTube、谷歌云，Gemini 模型，自研 TPU 芯片；全栈布局。',[['12/01','Gemini 新模型 Neo 在 Artificial Analysis 智能指数排全球第三'],['11/07','TPUv7 在 AgentX 推理基准上每美元性能追平或超过 GB300（SemiAnalysis）']]],
+META:['元平台','META','Facebook、Instagram 母公司，自研 Muse 系列模型，大规模自建算力。',[['11/07','已在生产中部署谷歌 TPUv7 做推理（SemiAnalysis）'],['11/07','Muse 上线 6 周超 1000 万人使用（AMD 电话会）']]],
+XAI:['xAI','SpaceX 旗下','马斯克的 AI 公司，Grok 模型，已并入 SpaceX。',[['10/16','融资 400 亿美元，采购 100 万颗以上 Vera Rubin，目标 2027 年底 10GW（BG2）']]],
+AMZN:['亚马逊','AMZN','电商加 AWS 云，自研 Trainium 训练/推理芯片。',[['11/28','Trainium3 在 135 tok/s 下毛利率 73.5%，GB300 为 53%（SemiAnalysis）'],['10/24','财报后大涨']]],
+ORCL:['甲骨文','ORCL','数据库软件加 OCI 云，靠借债签下超大算力租约。',[['10/19','2025 年 8–10 月签下 3 个站点约 4.5GW，但新墨西哥站点因不可抗力延期（SemiAnalysis）'],['11/14','游说反对远程访问安全法案（RASA）']]],
+SPCX:['SpaceX','SPCX','火箭发射、星链，以及并入的 xAI 与自建 AI 数据中心，正在变成新云。',[['11/26','Blackwell 小机群租金从约 15 美元降到 10–12 美元/GPU·小时；传 Anthropic 不续租约 5 万张 H200'],['11/07','2027 年目标上调到约 13GW，3.6GW 在建（SemiAnalysis）']]],
+CRWV:['CoreWeave','CRWV','最大的独立 GPU 云（新云），高度依赖债务融资和少数大客户。',[['11/12','三季度收入、亏损、指引好于预期，未来三个月客户预付款约 90 亿美元'],['10/15','信用事件引发 AI 融资链抛售']]],
+NBIS:['Nebius','NBIS','从 Yandex 拆分出的欧洲新云，出租 GPU 算力。',[['11/13','美股侃热点专题讨论其失误']]],
+VRT:['维谛技术','VRT','数据中心电源、配电、UPS 与液冷热管理设备。',[['10/19','SemiAnalysis 认为其订单激增，挑战在从订单到交付']]],
+ABB:['ABB 集团','ABBN','电气设备与自动化，供应变压器、开关柜等。',[['10/19','工业供应商订单激增（SemiAnalysis）']]],
+STRL:['斯特林基础设施','STRL','场地平整与土建施工，数据中心园区的前期工程。',[['10/19','工业供应商订单激增（SemiAnalysis）']]],
+CRU:['Crusoe','未上市','AI 数据中心开发商，自产开关柜以跳过交期。',[['10/19','阿比林园区按时建成，是快速交付的范例']]],
+QTS:['QTS','黑石旗下','大型数据中心开发运营商。',[['11/07','与谷歌在爱荷华 Linn 县的项目遭地方反对']]],
+GEV:['GE 维诺瓦','GEV','燃气轮机、电网设备与风电，数据中心表后发电的主力供应商。',[['10/19','燃机产能出现瓶颈，市场涌入燃料电池、卡车发动机等新供应商']]],
+BE:['布鲁姆能源','BE','固体氧化物燃料电池，给数据中心做现场离网发电。',[['12/02','两天暴涨近四成（美股侃热点）'],['12/01','SpaceX Starbase 申请 4.3GW 燃料电池许可，尚未确认是否采购 Bloom'],['11/07','中期选举后随电力股下跌，作者认为被错杀']]],
+VST:['维斯特拉','VST','德州为主的发电与零售电力公司，靠并网卖电给数据中心。',[['11/07','德州可能暂停新建数据中心，并网电力股被抛售']]],
+TSLAE:['特斯拉（储能）','TSLA','Megapack 大型储能电池。',[['11/07','SpaceX 孟菲斯园区已装 5.9GWh 储能，全美最大（SemiAnalysis）']]],
+NVDA:['英伟达','NVDA','GPU 与 CUDA 软件生态，卖整机柜系统，AI 基础设施收入约八成。',[['12/01','国会就先进芯片流入中国问询黄仁勋'],['11/24','黄仁勋回归，AI 行情反弹'],['11/18','SemiAnalysis 下调未来 5 年硅片出货，66% 的削减来自英伟达']]],
+AMD:['超威半导体','AMD','GPU（MI 系列）与服务器 CPU，英伟达最主要的通用 GPU 对手。',[['11/07','预计明年服务器收入增长约 100%，2027 年收入 +80% 以上'],['11/20','遭做空机构 Hunterbrook 狙击：先由 Hunterbrook Media 发报告，Hunterbrook Capital 同时宣布做空。股价盘中从高点回落约 15%，收跌 7.7%，是纳指当天跌幅最大的股票'],['11/20','报告两项指控：①中国风险——增长依赖受管制芯片、中国供应链多；②AI 降温风险——对客户的承诺比英伟达多，现金却更少。报告没有拿出直接证据，AMD 否认'],['11/20','美投分析师 Eddie：海光问题是 2019 年的老问题；AMD 对华主要卖 PC、游戏和普通服务器芯片，MI308 拿到许可后才发货，全年约 4 亿多美元；苏姿丰合规谨慎，下跌视为中长期买点'],['11/24','同一家机构 11/24 还发布了针对布鲁姆能源钪供应链的报告（见布鲁姆能源）']]],
+AVGO:['博通','AVGO','定制 AI 芯片（谷歌 TPU 等）加以太网交换芯片，另有 VMware 软件。',[['11/18','ASIC 收入预测只下调约 10%，好于英伟达（SemiAnalysis）'],['10/15','股价暴跌 20%，市场担心约 3700 亿美元的残值担保协议']]],
+ANET:['阿里斯塔网络','ANET','数据中心以太网交换机。',[['11/07','财报后股价 +1.2%']]],
+MRVL:['迈威尔科技','MRVL','定制芯片、光通信 DSP 与互连芯片。',[['11/07','宣布全换股收购鲁门特姆，隐含企业价值 1150 亿美元，当日 -13%']]],
+LITE:['鲁门特姆','LITE','光模块所需的激光器与光学元件。',[['11/07','被迈威尔科技收购的消息公布后 -17%'],['11月','光学元件订单排到 2029 年初，客户开始预订 2030 年产能']]],
+ALAB:['阿斯特拉实验室','ALAB','PCIe/CXL 互连与交换芯片。',[['11/28','亚马逊 Trainium3 交换托盘采用其 Scorpio X 交换芯片（SemiAnalysis）']]],
+DELL:['戴尔','DELL','服务器与 PC，英伟达企业渠道之一。',[]],
+SKH:['SK海力士','000660.KS','DRAM 全球第二、HBM 全球第一（56.4%），英伟达 HBM 主供。',[['11/12','大摩下调目标价 38%，判断周期底部在 2029 年'],['10/30','Q3 营收破 100 万亿韩元，营业利润率 80%；与 14 家客户签 5 年长约']]],
+SS:['三星电子','005930.KS','存储、晶圆代工与手机三合一，DRAM/NAND 全球第一。',[['11/12','大摩下调目标价 19%'],['11/12','计划 2028 年用 High-NA EUV 量产']]],
+MU:['美光科技','MU','美国唯一 DRAM 原厂，同时做 NAND 和 HBM。',[['10/01','FQ4 收入 542.3 亿美元、毛利率 87%；2027 年超 75% 产出已有客户承诺；FY27 净资本开支或超 500 亿美元']]],
+SNDK:['闪迪','SNDK','从西部数据拆分的 NAND 闪存与 SSD 公司。',[['11月','存储板块某周重挫 22.3%']]],
+KIOX:['铠侠','285A.T','日本 NAND 原厂，与闪迪合资建厂。',[['10/31','营业利润指引不及预期，NAND 均价涨幅从 70% 放缓到 20%，股价跌 11%']]],
+TSM:['台积电','TSM','全球最大晶圆代工厂，独家代工英伟达 GPU，并拥有 CoWoS 先进封装产能。',[['11/28','按客户财务状况设信用额度，并派团队赴美核查机房和供电进度'],['10/07','高盛预计 CoWoS 产能 2027 年 273 万片、2028 年 348 万片']]],
+ASX:['日月光','ASX','全球最大封测厂，承接 CoWoS 外溢订单。',[]],
+BESI:['贝思半导体','BESI','荷兰键合设备商，独占芯片对晶圆混合键合量产设备。',[['10/16','ASML 进入混合键合设备领域，HBM 采用混合键合推迟到 2029 年以后，均为利空（SemiAnalysis）']]],
+IBI:['揖斐电','4062.T','日本 ABF 封装基板龙头。',[['10/16','黄仁勋称大封装基板（翘曲问题）供不应求']]],
+INTC:['英特尔','INTC','CPU 与晶圆代工，追赶台积电的先进制程。',[['10/25','14A 预计 2028 年推出；今年资本开支约 200 亿美元，台积电约 500 亿（Dwarkesh）']]],
+ASML:['阿斯麦','ASML','全球唯一的 EUV 光刻机供应商。',[['11/12','Q3 收入 117 亿欧元创纪录；新机 54% 去逻辑芯片、46% 去存储芯片'],['10/16','正在开发混合键合设备（SemiAnalysis）']]],
+AMAT:['应用材料','AMAT','沉积、刻蚀等前道设备，品类最全的设备商。',[]],
+LRCX:['泛林集团','LRCX','刻蚀与沉积设备，存储芯片的关键供应商。',[]],
+KLAC:['科磊','KLAC','量测与缺陷检测设备。',[]],
+TEL:['东京电子','8035.T','日本前道设备商，涂胶显影近乎垄断。',[['10/14','半导体抛售扩散，股价下跌']]],
+SNOW:['雪花','SNOW','云数据平台：企业把数据放进来做分析、跑 AI，按用量计费；底层算力租自 AWS/Azure/GCP。',[['12月初','本周发布 Q3 FY27 财报（美投 12/01 预告）'],['10/28','甲骨文把 ChatGPT、Codex 整合进软件，可能与雪花等 AI 数据平台竞争（美股侃热点）'],['9/02','Q2 FY27 产品收入 +37%，连续第三季加速']]],
+NOW:['ServiceNow','NOW','IT 服务管理与企业工作流平台，按席位订阅为主，正在推 Now Assist 等 AI 智能体。',[['10/31','当周累计跌 33.9%，cRPO 指引令人失望'],['10/29','订阅收入指引符合预期，但 cRPO 增长约 18%，低于预期 19%，盘后跌 14%']]],
+P:['Everpure','P','原 Pure Storage，企业级全闪存存储与数据管理平台，2026 年 3 月改名，代码改为 P。',[['11/18','Q3 FY27 营收 14.6 亿美元（+51%），远超指引；FY27 指引第三次上调'],['11/12','大摩：NAND 现货两周跌约 20%，对 NAND 买家是成本利好']]],
+DBX:['Databricks','未上市','数据湖仓与 AI 平台，雪花最直接的对手。',[['11/12','Nebius Q3 股东信点名的客户之一']]],
+APO:['阿波罗','APO','另类资产管理公司，私募信贷龙头，是 AI 算力表外融资的主要出资方。',[['10/27','银行与黑石为第二笔博通 SPV 融资约 630 亿美元，2027 年开始交付'],['6/09','与博通、黑石成立 AI XPV 平台，首单 350 亿美元，Apollo 设 SPV 发债买机架租给 Anthropic'],['11月','牵头 SpaceX 约 400 亿美元芯片融资']]],
+BX:['黑石','BX','全球最大另类资产管理公司，数据中心房东（旗下 QTS）兼 AI 基建出资方。',[['10/27','参与博通 Project North Star 约 630 亿美元融资'],['8/10','与英伟达等签 5000 亿美元融资备忘录，英伟达季报写明可能签不成']]],
+BN:['布鲁克菲尔德','BN','基础设施与能源资产管理公司。',[['10月','给布鲁姆能源客户的燃料电池融资框架从 50 亿扩到 250 亿美元']]],
+KKR:['KKR','KKR','私募股权与信贷巨头。',[['8/10','英伟达 5000 亿美元融资备忘录的签约方之一']]],
+CRWD:['克劳德斯特莱克','CRWD','终端与云安全平台，按订阅收费。',[['11/24','Q3 营收、利润、ARR 均超预期；宣布以约 439 亿美元全股票收购 Zscaler，创网安并购纪录，当日 -12%']]],
+ZS:['Zscaler','ZS','零信任网络安全，云端安全网关。',[['11/24','被克劳德斯特莱克收购，溢价约 34%，营收增速约 20%']]],
+PANW:['派拓网络','PANW','防火墙与安全平台龙头。',[['2026','以 250 亿美元完成收购 CyberArk']]],
+NET:['Cloudflare','NET','CDN、安全与边缘计算网络。',[['10/25','已在 WAF 中加入针对 AI 发现的 PHP 漏洞的防护']]],
+ARM:['Arm','ARM','CPU 指令集与内核 IP 授权，服务器 CPU（如 Grace/Vera、Graviton）多基于 Arm。',[]],
+CEG:['星座能源','CEG','美国最大核电运营商。',[['10/07','与谷歌签 20 年核电协议，升级 11 座反应堆、增容 890MW，投入超 43 亿美元；另有 15 年 2700MW 购电协议']]],
+BIS:['美国商务部 BIS','政策','负责芯片出口管制的机构。',[['11/19','限制中国公司远程租用先进芯片的新规生效，原供中国的海外算力回流市场'],['11/14','SemiAnalysis 估计超过 1.5GW 受限英伟达芯片流入中国，商务部认可这一数字']]],
+RASA:['远程访问安全法案','政策','RASA：限制中国通过云远程使用美国先进算力。',[['11月','众议院 369–22 通过，待参议院表决和总统签署；英伟达、甲骨文曾游说反对']]],
+MATCH:['MATCH 法案','政策','拟禁止对华出口浸没式 DUV，部分版本还禁止对已装机设备提供服务。',[['10/15','两党支持，可能并入国防授权法案；对阿斯麦约 20% 中国收入构成风险']]],
+TCEQ:['德州环境质量委员会','政策','德州数据中心空气等许可的发证机构。',[['12/10','ERCOT 审计报告目标日，关系到许可何时重开'],['9/21','冻结许可；德州约占美国 2028 年新增数据中心的近 30%']]],
+RSI:['递归自我改进限速','政策','Anthropic 提议立法：60–90 天内禁止用最新模型增强下一代，并要求外部审计。',[['12/01','Anthropic 宣布下一代模型训练推迟至少 6 周，新模型需等 14 天才能用于改进下一代']]],
+DCB:['数据中心反弹','政策','两党都要求数据中心自付电网成本、取消税收优惠、限制用水。',[['11/07','20 位州长候选人中 9 位主张暂停新建、11 位主张附加条件（SemiAnalysis）']]],
+HW:['华为昇腾','未上市','华为的 AI 加速器与 CANN 软件栈，中国最主要的英伟达替代。',[['10/25','昇腾 950PR 实测：自家 GEMM 内核最高达理论上限 99.7%，绝对算力介于 A100 和 MI300X 之间（SemiAnalysis）'],['11/14','智谱 GLM-5、DeepSeek V4、美团 LongCat 2.0 已在昇腾上推进']]],
+DS:['DeepSeek','未上市','中国前沿实验室，开源模型与底层库（DeepGEMM、DeepEP 等）。',[['9/30','为六个底层库加入昇腾支持；SemiAnalysis 预计 2027–28 年主要用华为的栈']]],
+ZP:['智谱','中国实验室','GLM 系列模型开发商。',[['10/04','GLM-5 查询头数减半，推测为适配摩尔线程国产卡设计（SemiAnalysis）']]],
+MSHOT:['月之暗面','未上市','Kimi 系列模型开发商。',[['10/17','Kimi K3 发布，谷歌 TPU 与 AMD 首日支持（SemiAnalysis）']]],
+BABA:['阿里巴巴','BABA','电商与阿里云，通义千问（Qwen）开源模型。',[['11/07','Qwen3.5 397B 被部分超大规模厂商当作硬件采购的代理模型（SemiAnalysis）']]],
+TCEH:['腾讯','0700.HK','社交、游戏与腾讯云，混元模型。',[['12/01','FT：英国新云 Nscale 被曝向腾讯、字节提供先进 AI 芯片访问']]],
+BYTE:['字节跳动','未上市','抖音母公司，豆包模型，中国最大的算力买家之一。',[['12/01','FT：通过 Nscale 获取海外先进算力']]],
+GDS:['万国数据','GDS','中国头部数据中心"房东"。',[['12/01','危机投资实验室拆解：客户粘性高，但楼和债长期锁死、客户集中且掌握定价权']]],
+ENV:['远景集团','未上市','风电与储能企业，在乌兰察布建 AI 数据中心园区。',[['11/09','Galaxy 园区规划 800MW，首期 120MW 一年内交付，成本约美国 1/5，800V 直流供电（SemiAnalysis）']]],
+THG:['平头哥','阿里旗下','阿里巴巴的芯片子公司。',[['11/11','赴港上市（美股侃热点）']]],
+CXMT:['长鑫存储','未上市','中国最大 DRAM 厂商。',[['10/14','4F² DRAM 架构取得进展，预计年底推出 DDR5，未涉及 HBM，离量产尚远']]],
+YMTC:['长江存储','未上市','中国最大 NAND 厂商。',[]],
+SMEE:['宇量盛','未上市','中国本土 DUV 光刻机厂商。',[['10/16','目标 2026 年底 5 台、2027 年约 20 台（阿斯麦档案）']]],
+BZ:['BOSS直聘','BZ','中国在线招聘平台，受 AI 对就业的影响。',[['12/02','危机投资实验室拆解']]],
+INSI:['英矽智能','港股','用 AI 找靶点、设计分子的制药公司。',[['12/02','与礼来签约最高 27.5 亿美元，首付只有 1.15 亿；靶点到候选药 12–18 个月，传统约 4.5 年（危机投资实验室）']]],
+RIO:['力拓','RIO','全球矿业巨头，铜、铁矿、锂。',[['12/01','完成阿根廷 Fénix 锂矿 7 亿美元扩产（FT）']]]
+};
+const RA='研究档案',WJ='危机投资实验室';
+const DP={
+NVDA:{b:'无晶圆厂的 AI 数据中心整机系统公司：GPU + CPU + 网络 + 整柜 + CUDA 软件。制造外包台积电，HBM 来自 SK海力士、美光、三星，鸿海等装柜。',d:['Q3 FY27 营收 1158 亿美元，数据中心 1076 亿（约 93%）','毛利率约 75%，Q4 指引 71–72%；FY28 营收增长指引约 75%','供应承诺 3900 亿美元（主要是多年期内存采购），对合作方担保最高 1180 亿','应收 810 亿、库存 397 亿，周转天数为 13 个季度最高'],m:'命门在"买芯片的钱"：客户集中在大云和新云，靠供应商融资和担保消化供给。黄仁勋 11/12 辞职、11/23 复职，董事会独立性和政府调查仍是折价。',s:RA},
+GOOGL:{b:'Services（搜索、YouTube、订阅，约占收入 75%，营业利润率约 41%）是现金牛；谷歌云 + TPU 是 AI 增量；另持有 SpaceX、Anthropic 大额股权。',d:['Q3 营收 1276 亿美元（+25%）；搜索 +12%，广告和订阅三项同时放缓','云收入 307 亿（+103%），利润率 36.2%，积压订单 5610 亿','Q3 资本开支 514 亿，2026 指引 1950–2050 亿；Q3 自由现金流 -91 亿，连续两季为负','TPU 客户近 100 家，含 Anthropic、苹果、Meta、甲骨文、OpenAI'],m:'默认入口是命门：向苹果等付流量分成换默认位置，反垄断已禁止独家默认；AI 资本开支吞噬现金流；TPU 供应商在多元化（迈威尔、联发科），对博通是份额风险。',s:RA},
+AVGO:{b:'两半：半导体约 70%（定制 AI 芯片 XPU、以太网交换、非 AI 芯片），基础设施软件约 30%（VMware 等）；轻资产，资本开支约占收入 1%。',d:['Q3 FY26 营收 296 亿美元（+86%），AI 半导体 167 亿（+221%）','Q4 指引 AI 半导体 217 亿；管理层口径 FY27 AI 约 1150 亿、FY28 约 2300 亿','单季自由现金流 137 亿；定制芯片客户 6 家：谷歌、Meta、OpenAI、Anthropic 等'],m:'通过 AI XPV 平台为 Anthropic 的机架融资提供残值担保，已签最大敞口约 720 亿美元（290 亿 + 430 亿）；担保与销售同步增长，属于供应商融资。下一个节点是 12/9 Q4 财报。',s:RA},
+TSM:{b:'纯晶圆代工加 CoWoS 先进封装，不卖自有芯片；护城河是制程领先、良率、设计生态和规模。',d:['Q3 2026 营收 467 亿美元（+41%），毛利率 66.4%','HPC 占 68%，7nm 及以下占 79%；Q4 指引 523–543 亿','FY26 营收增长约 44%，资本开支 600–640 亿；现金约 1260 亿','N2 产能 2027 年翻倍以上，A14 2028 年量产'],m:'前十大客户占 78%，客户可能为分散风险把下一代增量分给英特尔等（TeraFab）；23 座厂 18 座在台湾；周期上，2022 年毛利率创新高时股价已跌 57%。',s:RA},
+ASML:{b:'全球唯一的 EUV 光刻机供应商，DUV 浸没式约 90% 份额。收入约 72% 来自卖新机，约 28% 来自装机服务和升级，后者像"年金"。',d:['Q3 营收 116.6 亿欧元（+55%），毛利率 57.5%','出货 121 台，其中 EUV 17 台；FY26 营收 440–450 亿欧元','2027 年 EUV 与 DUV 产能各 +30%（EUV 约 65 → 85 台），客户已在询问 2029–30 年交付','中国占系统销售 23%（一年前 42%）'],m:'收入被自身产能封顶，超预期空间有限；MATCH 法案可能禁止对华 DUV 出口和服务；Beta 约 2，强周期。',s:RA},
+SPCX:{b:'三本账：星链（现金引擎）、SI（xAI + Cursor + 算力出租，已是第一大收入）、火箭发射。',d:['Q3 收入 145.8 亿美元（+161%），首次 GAAP 盈利','星链收入 52.5 亿，用户 1360 万，ARPU 69 美元；SI 收入 75.6 亿','9/30 已装 1.7GW 算力，2027 年目标约 13GW','Q4 资本开支指引 350–400 亿，9 月底现金 899 亿'],m:'融资需求是核心变量（S&P 估 2027 年资本开支约 1970 亿）；两大客户占收入近 40%；12/8 约 8 亿股解禁，2027-06-12 马斯克约 64 亿股解禁；与特斯拉的合并条款未定。',s:RA},
+BE:{b:'卖固体氧化物燃料电池，用天然气在现场发电，卖点是"最快拿到电"；收入约 88% 来自产品，其余是服务。',d:['Q3 营收 12.4 亿美元（+138%），Non-GAAP 毛利率 34.5%','FY26 指引第三次上调到 44–46 亿','Q3 经营现金流 -2700 万、自由现金流 -1.81 亿','大单：甲骨文 Jupiter 最高 2.45GW、AEP/谷歌 702MW、NTT Data 900MW 协议'],m:'交付风险已经发生（Jupiter 因燃气管线不可抗力推迟到 2027-02）；Hunterbrook 关于钪和中国供应链的指控未澄清；beta 约 3.8；SpaceX 4.3GW 只是许可申请，未确认采购。',s:RA},
+SKH:{b:'纯存储 IDM：DRAM 约占 77%（含 HBM），NAND 约 22%（含 Solidigm）。HBM 是半定制产品，要过客户认证、从设计阶段一起开发。',d:['HBM 份额 56.4%，DRAM 29.1%','Q3 营收破 100 万亿韩元，营业利润率 80%','与 14 家客户签 5 年长约，锁定 2027–28 年一半以上产能','2023 年全年亏损 9.1 万亿韩元'],m:'利润来自价格而不是成本（2023–25 年收入 +196%、成本只 +15%），供需一翻转就会回吐；无锡 DRAM 厂设备许可改为每年审批。',s:RA},
+SNOW:{b:'按用量计费，不是订阅：客户预购额度，用多少确认多少收入。从数据仓库走向湖仓和 AI 数据层。',d:['Q2 FY27 产品收入 14.9 亿美元（+37%，连续三季加速），NRR 126%','FY27 产品收入指引 60.7 亿（+36%）；产品毛利率指引下调到 74%','管理层称约一半的加速来自 AI 产品（编码智能体 CoCo 超 9100 个账户）','股权激励约占收入 29%；估值约 18–19 倍 FY27 收入'],m:'开放表格式 Iceberg 让客户换引擎不用搬数据，锁定度在下降；三大云既是供应商也是竞争对手。',s:RA},
+P:{b:'DirectFlash 技术用裸 NAND 加自研软件代替标准 SSD；Evergreen 订阅可以不停机升级。超大规模云授权业务毛利率 75–85%，Meta 是第一家客户。',d:['Q3 FY27 营收 14.6 亿美元（+51%），产品 +77%、订阅 +19%','订阅 ARR 22 亿；FY27 营收指引上调到 52.0–52.1 亿','存货 3.8 亿（年初 0.76 亿），在提前囤组件','已拿下第二家 top-5 超大规模云，收入主要从 FY28 开始'],m:'它是 NAND 的买家：NAND 涨价压毛利（Q3 GAAP 毛利率 68%，去年 72.3%），降价反而利好，与存储原厂方向相反；但产品增长部分来自提价，组件降价时售价也可能回落。',s:RA},
+NBIS:{b:'纯 AI 云（新云），AI Cloud 约占营收 99%；大客户有微软、Meta。',d:['Q3 营收 9.81 亿美元（+571%），其中约 1/3 是一次性收入','季末 ARR 64 亿，RPO 387 亿；超 90% 合同带预付款','Q3 资本开支 73 亿，净债务约 68 亿','2027 营收指引 120–130 亿，资本开支 400–450 亿'],m:'交付瓶颈：部分容量推迟到 2027 上半年，微软新泽西批次推到 2Q27；公司改用营收和税前利润口径、弃用 ARR；前三大客户占营收 59%。',s:RA},
+MSFT:{m:'已从卖断软件转型为按月订阅和按量租算力的"收租"生意，订单簿近 6780 亿美元，但约四成五来自 OpenAI，而锁住 OpenAI 的独家条款正在松动。',s:WJ},
+META:{m:'近乎全靠广告，36 亿日活；命门是平台和部分信号握在苹果、谷歌手里，巨额 AI 资本开支已把自由现金流压得很薄。',s:WJ},
+AMD:{m:'从卖芯片转向卖整柜 AI 算力，数据中心收入一年翻倍以上；但开始签十几年的机房长租约并替客户担保房租，而客户订单随时可以取消。',s:WJ},
+AAPL:{m:'"硬件当门票、服务收过路费"：服务约占收入四分之一，却贡献四成多毛利；命门是高度依赖亚洲代工和大中华区市场。',s:WJ},
+CRM:{m:'近一半订阅收入按席位收费，而 AI 正在帮客户减人头——它自己就用 AI 把客服从约 9000 人砍到约 5000 人；按次计费的新业务体量还小。',s:WJ},
+INTC:{m:'数据中心业务处在 15 年来最快增长，但代工几乎没有外部客户、持续亏损吃掉产品利润，还要靠增发和举债扩产。',s:WJ},
+ANT:{m:'期限错配：上游和云厂商签的算力合同不管用多少都要付，下游客户大多按用量付费、随时可停；作者用 WeWork 类比这一风险。',s:WJ}
+};
+const ER={"AAPL": {"l": "11/02 发布", "p": ["营收 1145 亿美元，预期 1157 亿美元（-1.0%）", "EPS 2.10，预期 2.03（+4%）"], "n": "2027-01-27", "x": "FQ4 收入 1144.8 亿美元（+12%），毛利率 47.9%；下季收入增长指引中位数 8.5%，存储涨价挤压毛利"}, "ABB": {"l": "截至 09 月的季度", "p": ["EPS 0.65，预期 0.82（-21%）"], "n": "2027-01-28"}, "ALAB": {"l": "11/03 发布", "p": ["营收 5.8 亿美元，预期 5.6 亿美元（+4.1%）", "EPS 1.32，预期 1.21（+9%）"], "n": "2027-02-08"}, "AMAT": {"l": "11/12 发布", "p": ["营收 104.1 亿美元，预期 105 亿美元（-0.9%）", "EPS 4.16，预期 4.13（+1%）"], "n": "2027-02-10"}, "AMD": {"l": "11/03 发布", "p": ["营收 133.8 亿美元，预期 132.2 亿美元（+1.2%）", "EPS 2.09，预期 1.97（+6%）"], "n": "2027-02-01", "x": "电话会：明年服务器收入增速上调到约 100%，2027 年收入 +80% 以上；财报当周股价 -11.1%"}, "AMZN": {"l": "截至 09 月的季度", "p": ["EPS 1.89，预期 2.00（-6%）"], "n": "2027-02-03"}, "ANET": {"l": "11/03 发布", "p": ["营收 36.6 亿美元，预期 34 亿美元（+7.7%）", "EPS 1.20，预期 1.10（+9%）"], "n": "2027-02-10"}, "APO": {"l": "11/03 发布", "p": ["EPS 2.07，预期 2.22（-7%）"], "n": "2027-02-08"}, "ARM": {"l": "11/04 发布", "p": ["营收 14.4 亿美元，预期 13.9 亿美元（+3.9%）", "EPS 0.52，预期 0.48（+8%）"], "n": "2027-02-02"}, "ASML": {"l": "截至 09 月的季度", "p": ["EPS 12.93 欧元，预期 11.04（+17%）"], "n": "2027-01-27", "x": "10/14 发布：营收 116.6 亿欧元（+55%），毛利率 57.5%；FY26 营收上调到 440–450 亿欧元；EPS 含 Mistral 持股收益"}, "ASX": {"l": "截至 09 月的季度", "p": ["EPS 5.84，预期 5.36（+9%）"], "n": "2027-02-03"}, "AVGO": {"l": "截至 09 月的季度", "p": ["EPS 3.32，预期 3.30（+1%）"], "n": "2026-12-09", "x": "Q3 FY26（9/02）：营收 296 亿美元（+86%），AI 半导体 167 亿；Q4 指引 AI 217 亿"}, "BABA": {"l": "11/19 发布（人民币口径）", "p": ["营收 2715.2 亿元，预期 2752.1 亿（-1.3%）", "EPS 8.10 元，预期 11.39（-29%）"]}, "BE": {"l": "截至 09 月的季度", "p": ["EPS 0.94，预期 0.70（+34%）"], "n": "2027-02-03", "x": "10/22 发布：营收 12.4 亿美元（+138%），FY26 指引上调到 44–46 亿；但经营现金流 -2700 万，次日股价 -8.7%"}, "BN": {"l": "11/12 发布", "p": ["EPS 0.73，预期 0.74（-2%）"], "n": "2027-02-11"}, "BX": {"l": "截至 09 月的季度", "p": ["EPS 1.32，预期 1.30（+1%）"], "n": "2027-01-27"}, "BZ": {"l": "11/25 发布（人民币口径）", "p": ["营收 24.2 亿元，预期 25.3 亿（-4.5%）", "EPS 2.34 元，预期 1.93（+21%）"]}, "CEG": {"l": "11/09 发布", "p": ["营收 95.5 亿美元，预期 94.7 亿美元（+0.9%）", "EPS 5.06，预期 3.89（+30%）"], "n": "2027-02-22"}, "CRM": {"l": "截至 09 月的季度（Q2 FY27）", "p": ["EPS 5.90，预期 3.31（+78%）"], "t": "Q3 FY27 今天（12/02）盘后发布", "n": "2027-02-23"}, "CRWD": {"l": "11/23 发布", "p": ["营收 15.8 亿美元，预期 15.6 亿美元（+1.5%）", "EPS 0.34，预期 0.32（+7%）"], "n": "2027-03-01", "x": "营收、利润、ARR 均超预期，同时宣布约 439 亿美元收购 Zscaler，当日股价 -12%"}, "CRWV": {"l": "11/10 发布", "p": ["营收 36.6 亿美元，预期 36.2 亿美元（+1.2%）", "EPS -0.95，预期 -1.18"], "n": "2027-02-26", "x": "收入、亏损、指引均好于预期；未来三个月客户预付款约 90 亿美元"}, "DELL": {"l": "11/24 发布", "p": ["营收 549.4 亿美元，预期 503 亿美元（+9.2%）", "EPS 9.45，预期 6.72（+41%）"], "n": "2027-02-26", "x": "营收、EPS 大幅超预期，AI 服务器拉动"}, "GDS": {"l": "11/25 发布", "p": ["营收 31.8 亿美元，预期 31.9 亿美元（-0.4%）", "EPS -0.01，预期 -0.04"], "n": "2027-03-15"}, "GEV": {"l": "截至 09 月的季度", "p": ["EPS 4.81，预期 3.98（+21%）"], "n": "2027-01-27"}, "GOOGL": {"l": "截至 09 月的季度", "p": ["EPS 2.67，预期 3.11（-14%）"], "n": "2027-02-02", "x": "Q3 营收 1276 亿美元（+25%），广告 820 亿低于预期；云 +103%；GAAP EPS 2.12 受 SpaceX 投资亏损拖累，Finnhub 的 2.67 为剔除口径；次日股价跌 10–12%"}, "INTC": {"l": "截至 09 月的季度", "p": ["EPS 0.52，预期 0.40（+29%）"], "n": "2027-01-20"}, "KKR": {"l": "11/09 发布", "p": ["EPS 1.78，预期 1.60（+11%）"], "n": "2027-02-03"}, "KLAC": {"l": "截至 09 月的季度", "p": ["EPS 1.22，预期 1.20（+2%）"], "n": "2027-01-27"}, "LITE": {"l": "11/02 发布", "p": ["营收 12.6 亿美元，预期 12.7 亿美元（-0.9%）", "EPS 4.57，预期 4.27（+7%）"], "n": "2027-02-01"}, "LRCX": {"l": "截至 09 月的季度", "p": ["EPS 2.20，预期 2.22（-1%）"], "n": "2027-01-26"}, "META": {"l": "截至 09 月的季度", "p": ["EPS 7.40，预期 6.87（+8%）"], "n": "2027-01-26"}, "MRVL": {"l": "12/01 发布", "p": ["营收 31.6 亿美元，预期 32.2 亿美元（-2.0%）", "EPS 1.11，与预期 1.11 持平"], "n": "2027-03-04", "x": "正在以全换股方式收购鲁门特姆"}, "MSFT": {"l": "截至 09 月的季度", "p": ["EPS 4.89，预期 4.82（+1%）"], "n": "2027-01-26"}, "MU": {"l": "截至 09 月的季度（FQ4）", "p": ["EPS 33.42，预期 32.56（+3%）"], "n": "2026-12-17", "x": "FQ4 营收 542.3 亿美元、毛利率 87%；FQ1 指引 615 亿；2027 年超 75% 产出已有客户承诺"}, "NBIS": {"l": "11/12 发布", "p": ["营收 9.8 亿美元，预期 9.3 亿美元（+6.0%）", "EPS 0.30，预期 -0.70"], "n": "2027-02-10", "x": "约 1/3 营收是一次性收入；季末 ARR 64 亿；首次给 2027 营收指引 120–130 亿"}, "NET": {"l": "11/05 发布", "p": ["营收 7.8 亿美元，预期 7.5 亿美元（+4.9%）", "EPS 0.38，预期 0.35（+10%）"], "n": "2027-02-08"}, "NOW": {"l": "截至 09 月的季度", "p": ["EPS 1.00，预期 1.03（-3%）"], "n": "2027-01-26", "x": "10/29 发布：订阅收入指引符合预期，但 cRPO 增长约 18%，低于预期 19%，盘后跌 14%，当周累计跌 33.9%"}, "NVDA": {"l": "11/17 发布", "p": ["营收 1158 亿美元，预期 1113 亿美元（+4.1%）", "EPS 2.68，预期 2.53（+6%）"], "n": "2027-02-23", "x": "首份\"无黄仁勋\"财报：数据中心 1076 亿美元；Q4 指引 1300 亿 ±3%（含额外一周）；FY28 增长指引约 75%；应收和库存周转创 13 季新高"}, "ORCL": {"l": "截至 08 月的季度（Q1 FY27）", "p": ["EPS 1.92，预期 1.77（+8%）"], "n": "2026-12-14", "x": "下一份财报 12/14：关注超大租约的交付和债务"}, "P": {"l": "11/18 发布", "p": ["营收 14.6 亿美元，预期 13.6 亿美元（+7.2%）", "EPS 0.86，预期 0.79（+9%）"], "n": "2027-02-18", "x": "产品收入 +77%、订阅 +19%；FY27 营收指引第三次上调到 52.0–52.1 亿；GAAP 毛利率 68%（去年 72.3%）"}, "PANW": {"l": "11/18 发布", "p": ["营收 34.4 亿美元，预期 33.7 亿美元（+2.1%）", "EPS 1.05，预期 0.99（+6%）"], "n": "2027-02-15"}, "PLTR": {"l": "11/02 发布", "p": ["营收 23.1 亿美元，预期 22.3 亿美元（+3.9%）", "EPS 0.44，预期 0.42（+5%）"], "n": "2027-02-01"}, "RIO": {"l": "截至 06 月的半年", "p": ["EPS 4.21，预期 4.29（-2%）"], "n": "2027-02-17"}, "SNDK": {"l": "截至 09 月的季度", "p": ["EPS 6.19，预期 5.89（+5%）"], "n": "2027-01-27"}, "SNOW": {"l": "截至 07 月的季度（Q2 FY27）", "p": ["EPS 0.62，预期 0.46（+36%）"], "t": "Q3 FY27 本周（12/02–03）盘后发布", "n": "2027-02-23", "x": "Q2 FY27（9/02）：产品收入 14.9 亿美元（+37%，连续三季加速），NRR 126%"}, "STRL": {"l": "截至 09 月的季度", "p": ["EPS 6.92，预期 5.71（+21%）"], "n": "2027-02-23"}, "TSLA": {"l": "截至 09 月的季度", "p": ["EPS 0.48，预期 0.44（+10%）"], "n": "2027-01-26"}, "TSM": {"l": "截至 09 月的季度", "p": ["EPS 29.43 新台币，预期 29.24（+1%）"], "n": "2027-01-13", "x": "Q3 营收 467 亿美元（+41%），毛利率 66.4%；Q4 指引 523–543 亿；全年增长约 44%"}, "VRT": {"l": "截至 09 月的季度", "p": ["EPS 2.21，预期 1.85（+20%）"], "n": "2027-02-09"}, "VST": {"l": "11/06 发布", "p": ["营收 63.5 亿美元，预期 60.8 亿美元（+4.3%）", "EPS 3.23，预期 2.92（+11%）"], "n": "2027-02-24"}, "ZS": {"l": "11/23 发布", "p": ["营收 9.5 亿美元，预期 9.7 亿美元（-1.7%）", "EPS 1.23，预期 1.19（+3%）"], "n": "2027-02-24"}, "SKH": {"l": "10/29–30 发布（Q3 2026）", "p": ["营收破 100 万亿韩元，营业利润率创纪录 80%"], "x": "净利润受铠侠持股估值损失和汇兑损失拖累；与 14 家核心客户签 5 年长约；2026 年股东回报合计 100 万亿韩元；作者认为业绩撑不起 13% 的涨幅"}, "KIOX": {"l": "10/31 前后发布", "p": ["营业利润指引不及预期"], "x": "NAND 均价涨幅从 70% 放缓到 20%，股价跌 11%"}, "SPCX": {"l": "10/20 发布（Q3 2026）", "p": ["收入 145.8 亿美元（+161%），预期 127–129 亿", "GAAP EPS 0.35，首次盈利"], "x": "SI 收入 75.6 亿、星链 52.5 亿；Q4 资本开支指引 350–400 亿", "n": "2027 年 1–2 月"}, "ANT": {"l": "11/19 上市，尚无上市后季报", "p": ["招股书：Q3 增速降到 47%，由盈转亏"], "x": "10 月 ARR 823 亿美元，环比 +7.2%"}, "SS": {"l": "10 月底发布", "p": ["资料与 Finnhub 中均无具体数字"]}};
+const L=[
+{n:'应用',s:'C 端与企业 AI、编程智能体、Robotaxi、机器人',v:'g',st:'卡在变现',c:[['TSLA','物理 AI 的落地端：FSD、Robotaxi、人形机器人 Optimus'],['AAPL','端侧 AI 入口，同时是存储涨价的成本承担方'],['MSFT','Copilot 把模型卖进企业办公'],['CRM','企业流程里的 AI 智能体'],['PLTR','政府与企业 AI 落地平台'],['NOW','企业 IT 与工作流里的 AI 智能体']],e:['企业落地阻力大，约 70% 企业数据仍未上云（美投，12/01）','Anthropic Q3 增速降到 47%、由盈转亏（美股侃热点，11/07）','物理 AI：英伟达相关收入前年 50 亿 → 去年 100 亿 → 今年上半年已 100 亿美元（BG2，10/16）；Leopold 认为机器人的"ChatGPT 时刻"可能在明年下半年（12/01）']},
+{n:'网络安全',s:'AI 发现漏洞、AI 攻防、模型与密钥安全',v:'g',st:'需求爆发',c:[['CRWD','终端与云安全，正在并购整合'],['ZS','零信任网关，被克劳德斯特莱克收购'],['PANW','平台型安全龙头'],['NET','边缘网络与 WAF 防护'],['ANT','"制造病毒也卖疫苗"：前沿实验室卖网络防御'],['OAI','同样在做安全计划 Daybreak']],e:['美国漏洞库月度漏洞披露量 1–10 月增长 4 倍，11 月累计突破 10 万个（SemiAnalysis，12/01）','SemiAnalysis 预计前沿实验室网络防御收入 2027 年超过 500 亿美元，且属于纯增量','新云是安全链条里最弱的一环：Fireworks 两个月才发现入侵','网安 ETF CIBR 年内 +44%，软件 ETF IGV 只 +4%（10/25）']},
+{n:'数据平台',s:'数据仓库、湖仓、数据库',v:'g',st:'卡在锁定度与竞争',c:[['SNOW','企业数据的"仓库"，模型和智能体在这里读企业数据'],['DBX','湖仓路线，雪花最直接的对手'],['ORCL','老牌数据库，正把大模型整合进企业软件']],e:['雪花 Q2 FY27 产品收入 +37%，连续三季加速，约一半来自 AI 产品（研究档案）','开放表格式 Iceberg 让数据留在客户自有存储，换引擎不用搬数据，锁定度下降（危机投资实验室，10/15）','雪花产品毛利率指引下调到 74%，为 AI 推理成本买单']},
+{n:'模型',s:'前沿实验室、开源模型',v:'o',st:'卡在资金和算力分配',c:[['ANT','头部前沿实验室，资本正在从 OpenAI 转向它'],['OAI','另一家头部实验室，亏损和支出都更大'],['GOOGL','Gemini，自有 TPU 让它算力成本最低'],['META','Muse 系列，开源加自用'],['XAI','Grok，背靠 SpaceX 的自建算力']],e:['OpenAI 200 亿美元融资难落地、IPO 推迟（FT，12/01）','Anthropic 下一代模型推迟 ≥6 周（12/01）','SemiAnalysis 下调资本开支的主因是实验室 ARR 增速放缓（11/18）']},
+{n:'云 / 新云',s:'超大规模云、GPU 租赁',v:'o',st:'卡在融资和杠杆',c:[['MSFT','Azure，最大的 AI 算力买家之一'],['AMZN','AWS，用自研 Trainium 压低成本'],['GOOGL','谷歌云，对外出租 TPU'],['ORCL','借债扩张，信用最弱一环'],['SPCX','新晋最大新云，租给 Anthropic 等'],['CRWV','最大独立新云，杠杆高'],['NBIS','欧洲新云']],e:['轨道算力是远期选项：每次星舰发射约 5MW，估算约 50 亿美元/GW，地面基础设施约 200–250 亿（BG2）；SpaceX 规划轨道数据中心网络 Starmind','B200 及以下租金下跌，B300 稳；H100 租金 9–11 月 +15%（11/26、11/18）','新云以 GPU 抵押融资：租金跌 → 抵押品缩水 → 追加担保，是风险传导点']},
+{n:'机房物理层',s:'土地、机房外壳、机电、冷却、施工、审批',v:'r',st:'2027 已锁定，2028 卡在审批',c:[['VRT','电源与液冷：每个机房都要'],['ABB','变压器、开关柜等电气设备'],['STRL','园区土建施工'],['CRU','开发商，自产开关柜绕开交期'],['QTS','开发商，项目遭地方反对']],e:['黄仁勋：最大瓶颈是土地、电力、机房外壳（BG2，10/16）','2027 年前 20 州 33.8GW 约 3/4 在建；2028 年美国 62.2GW 大部分未开工','德州 TCEQ 许可 9/21 起冻结，ERCOT 报告 12/10（SemiAnalysis，11/07）','新型供配电与冷却：800V 直流 + 固态变压器省掉低压变压器、UPS 和整流；Vera Rubin 可用 45°C 温水无冷机运行。中国约四分之一新建数据中心用直流，美国约 97% 仍用交流 UPS（SemiAnalysis，11/09）']},
+{n:'电力',s:'并网、表后发电、燃机、燃料电池、储能',v:'o',st:'电网难，表后可解',c:[['GEV','燃气轮机，表后发电主力'],['BE','燃料电池，不走电网'],['VST','并网发电，受审批暂停冲击'],['TSLAE','储能平滑燃机出力'],['CEG','核电增容，长期稳定电源']],e:['并网排队 5–10 年；表后发电绕开电网，"电力基本解决"（SemiAnalysis，10/19）','核电是更长周期的方案：谷歌与星座能源 20 年协议增容 890MW，首批 2028 年投运（10/07）','燃机产能吃紧，燃料电池、卡车发动机等新供应商涌入']},
+{n:'网络 / 光',s:'整机柜、交换、光模块、硅光',v:'o',st:'光器件偏紧',c:[['NVDA','NVL72 整机柜和 NVLink'],['AVGO','以太网交换芯片'],['ANET','以太网交换机'],['MRVL','光 DSP，正收购鲁门特姆'],['LITE','激光器，订单排到 2029'],['ALAB','机内互连交换芯片'],['DELL','AI 服务器整机']],e:['黄仁勋：硅光子供不应求（10/16）','鲁门特姆订单排到 2029 年初，客户已开始预订 2030 年产能']},
+{n:'芯片设计',s:'GPU、自研 ASIC/XPU',v:'g',st:'不缺，竞争加剧',c:[['NVDA','GPU 龙头，份额开始被 ASIC 侵蚀'],['AMD','MI 系列 GPU，第二供应商'],['AVGO','给谷歌等设计 ASIC'],['GOOGL','TPU，推理每美元性能领先'],['AMZN','Trainium3，毛利率最高']],e:['TPUv7 FP8 每美元性能追平或超过 GB300（SemiAnalysis，11/07）','Trainium3 毛利率 73.5%，GB300 为 53%（11/28）','5 年硅片出货预测的削减中 66% 来自英伟达（11/18）','软件栈是另一条护城河：CUDA 之外，vLLM、SGLang、TileLang 等开源推理框架让 TPU、AMD、昇腾快速追近；SemiAnalysis 批评英伟达对开源维护者流程繁琐（11/07）']},
+{n:'服务器 CPU',s:'智能体带动的通用算力',v:'o',st:'需求超预期，抢晶圆',c:[['AMD','EPYC 服务器 CPU，最大受益者'],['INTC','至强 CPU，数据中心 15 年来最快增长'],['ARM','Grace/Vera、Graviton 等的 IP 底座'],['NVDA','Vera CPU 开始单独销售']],e:['AMD 把明年服务器收入增速从 70% 以上上调到约 100%，主要来自出货量和核心数；苏姿丰称智能体正在成为云端 CPU 的新驱动力（11/07）','高盛：AI 智能体普及让 GPU、服务器 CPU、网络交换芯片同步扩张（10/07）','英伟达 Vera CPU 单独销售，预计 FY28 翻倍（11/17）']},
+{n:'存储',s:'HBM、DRAM、NAND、全闪存系统',v:'r',st:'实物最紧，价格见顶',c:[['SKH','HBM 第一，售罄至 2029'],['SS','DRAM/NAND 第一，HBM 追赶中'],['MU','美国唯一 DRAM 原厂，扩产最激进'],['SNDK','NAND 与 SSD'],['KIOX','NAND，涨价已放缓'],['P','NAND 的买家：全闪存阵列，NAND 降价对它是利好']],e:['英特尔 CTO：存储短缺比算力更严重（Dwarkesh，10/25）','英伟达供应承诺一季度内 1190 亿 → 2790 亿美元，主要是存储（11/14）','大摩下调 SK海力士目标价 38%，NAND 现货两周跌约 20%（11/12）']},
+{n:'先进封装',s:'CoWoS、混合键合、封装基板',v:'o',st:'CoWoS 缓解，基板仍紧',c:[['TSM','CoWoS 产能三年扩大约 5 倍'],['ASX','承接外溢封测'],['BESI','混合键合设备，面临 ASML 竞争'],['IBI','ABF 基板，仍紧']],e:['CoWoS 67.5 万片（2025）→ 273 万（2027）→ 348 万（2028）（高盛，10/07）','HBM 采用混合键合推迟到 ≥2029（SemiAnalysis，10/16）']},
+{n:'晶圆制造',s:'3nm / 2nm 先进逻辑',v:'r',st:'2027–28 头号约束',c:[['TSM','先进制程几乎独家'],['INTC','14A 追赶，规模差 3 倍'],['SS','2nm 三强之一']],e:['3nm 月产能 20 万片（2027 底）→ 22 万（2028 底），2nm 14 万 → 22 万（高盛）','台积电开始按客户财务设信用额度（11/28）']},
+{n:'设备',s:'EUV、刻蚀、沉积、量测',v:'r',st:'最终硬瓶颈',c:[['ASML','EUV 唯一供应商，每年不到 100 台'],['AMAT','沉积/刻蚀'],['LRCX','刻蚀，存储扩产受益'],['KLAC','量测检测'],['TEL','涂胶显影']],e:['EUV 交期约 18 个月，到 2030 年先进制程最多翻倍，而 AI 算力每年约 3 倍（英特尔 CTO，Dwarkesh 10/25）','ASML EUV 产能规划 65（2026）/85（2027）/110（2028）台']},
+{n:'能源 / 原料',s:'天然气、铜、锂',v:'o',st:'燃机吃紧',c:[['RIO','铜与锂供应'],['GEV','燃机与电网设备']],e:['铜一周跌 9.9%（AI 数据中心担忧）']}
+];
+const B0={n:'资本 / 融资',s:'横跨全图：私募信贷、SPV、残值担保、供应商融资',v:'x',band:1,st:'当前最紧的约束之一',c:[['APO','SPV 发债买机架，租给实验室'],['BX','出资方兼数据中心房东'],['BN','燃料电池等能源资产融资'],['KKR','英伟达融资备忘录签约方'],['AVGO','为客户融资提供残值担保，已签约 720 亿美元'],['NVDA','担保最高 1180 亿，投资客户换订单'],['NBIS','客户预付 + 资产支持融资']],e:['资金越来越多通过私募信贷、SPV、租赁等表外结构进入，信用市场比股市更早定价风险（危机投资实验室，10/16）','博通 + 阿波罗 + 黑石的 XPV 平台：两笔交易 350 亿和 630 亿美元，博通最大担保敞口约 720 亿','英伟达与 6 家机构签 5000 亿美元融资备忘录，季报写明可能签不成；UBS 估其总承诺 5180 亿','新云以 GPU 抵押融资：租金跌 → 抵押品缩水 → 追加担保 → 再融资困难（美股侃热点，11/26）']};
+const B1={n:'政策 / 监管',s:'横跨全图：出口管制、州级审批、AI 安全立法',v:'x',band:1,st:'不确定性最大的变量',c:[['BIS','远程租用新规 11/19 生效'],['RASA','众议院已通过'],['MATCH','拟禁止对华出口 DUV'],['TCEQ','德州许可冻结'],['DCB','两党共识的数据中心条件'],['RSI','实验室提议给 AI 自我改进限速']],e:['出口管制同时影响芯片设计（英伟达中国收入按零）、设备（阿斯麦中国占比 42% → 23%）和云（远程租用受限）','州级审批决定 2028 年美国 62.2GW 能建多少（SemiAnalysis，11/07）','2027 年起民主党控制众议院，AI 与数据中心政策可能继续收紧']};
+const LC=[
+{n:'应用',s:'AI 制药、招聘、互联网平台',v:'g',st:'落地快，变现看场景',c:[['INSI','AI 制药，靶点到候选药 12–18 个月'],['BZ','AI 对白领就业的晴雨表'],['TCEH','社交与游戏场景的 AI 入口']],e:['英矽智能合同"大而虚"：与礼来签约最高 27.5 亿美元，首付只有 1.15 亿（危机投资实验室，12/02）']},
+{n:'模型',s:'开源前沿实验室',v:'o',st:'卡在算力获取',c:[['DS','开源前沿，转向华为栈'],['ZP','GLM 系列，适配国产卡'],['MSHOT','Kimi 系列'],['BABA','通义千问开源模型'],['BYTE','豆包，最大算力买家之一']],e:['中国实验室靠开源和底层库追赶：DeepGEMM、DeepEP、FlashMLA 等被 vLLM、SGLang 广泛采用（SemiAnalysis，11/14）','九家头部实验室 857 个发布中只有 3.6% 附安全结果，政策是"发展优先"（SemiAnalysis，10/09）']},
+{n:'云 / 机房',s:'数据中心园区、海外算力',v:'g',st:'速度快、成本低',c:[['ENV','乌兰察布 800MW 园区'],['GDS','头部数据中心房东'],['TCEH','腾讯云'],['BABA','阿里云']],e:['远景 Galaxy 园区首期 120MW 一年内交付，成本约美国的 1/5；中国数据中心租金五年约减半到约 40 美元/kW/月（SemiAnalysis，11/09）','海外租算力受限：BIS 11/19 新规；FT 曝 Nscale 向腾讯、字节出租先进算力（12/01）']},
+{n:'电力',s:'源网荷储、风电专线',v:'g',st:'不是瓶颈',c:[['ENV','自建风电 + 4 小时储能专线直供']],e:['前两期 240MW 负载配 420MW 风电，约 1.75 倍超配；内蒙古综合电价约 0.055 美元/kWh（SemiAnalysis，11/09）','审批更青睐算电协同项目']},
+{n:'芯片设计',s:'国产 AI 加速器',v:'r',st:'硬件落后约 5 年',c:[['HW','昇腾，最主要的英伟达替代'],['THG','阿里自研芯片，赴港上市']],e:['昇腾绝对算力介于 A100 和 MI300X 之间，软件已在前沿；梁文锋称 4 张华为卡才抵 1 张英伟达卡、上市晚约 2 年（SemiAnalysis，10/25）','华为把计算芯粒和 HBM 一起分档，良率压力较大']},
+{n:'存储',s:'DRAM、NAND、HBM',v:'o',st:'通用存储在追，HBM 缺',c:[['CXMT','DRAM，4F² 架构'],['YMTC','NAND']],e:['长鑫 4F² 消息曾引发全球存储股抛售，但未涉及 HBM、离量产尚远（美股侃热点，10/14）','大摩：中国厂商进入消费级市场，让存储供给响应更快（11/12）']},
+{n:'设备',s:'光刻与前道设备',v:'r',st:'缺 EUV',c:[['SMEE','本土 DUV，产量还很小']],e:['中国没有 EUV，荷兰配合美国实施出口管制，美国约有五年领先窗口（Dwarkesh）','超过 1.5GW 受限英伟达芯片流入中国（SemiAnalysis，11/14）']}
+];
+const TL=[['2023–24','CoWoS + HBM 卡住 GPU 出货'],['2025–26','土地、电力、机房外壳；表后发电兴起'],['2027','+50GW 已开工，约束转向存储、晶圆、基板、光'],['2028','州级审批与 EUV 产能'],['2026-11 起','资金约束：ARR、融资、新云杠杆、加息']];
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+let mode='us',CUR=[];const where={};
+function rowHTML(l,i){return `<div class="layer${l.band?' bandx':''}" data-v="${l.v}" style="--c:${C[l.v]}"><div class="lh" role="button" tabindex="0" aria-expanded="false" data-i="${i}"><div class="lv"><span class="ln1">${esc(l.n)}</span><span class="ln2">${esc(l.s)}</span></div><div class="chips">${l.c.map(([k],j)=>`<button class="chip${DP[k]?' deep':''}" data-k="${k}" data-l="${i}" data-j="${j}">${esc(CO[k][0])}<small>${esc(CO[k][1])}</small></button>`).join('')}</div><div class="st"><b>${LB[l.v]}</b><span>${esc(l.st)}</span></div></div><div class="ev"><ul>${l.e.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div>`}
+function render(){CUR=[B0,...(mode==='us'?L:LC),B1];for(const k in where)delete where[k];CUR.forEach(l=>l.c.forEach(([k])=>{const b=k==='TSLAE'?'TSLA':k;(where[b]=where[b]||[]).push(l.n)}));stack.innerHTML=CUR.map(rowHTML).join('');apply()}
+const stack=document.getElementById('stack');
+document.getElementById('tl').innerHTML=TL.map(([a,b])=>`<div><b>${esc(a)}</b><p>${esc(b)}</p></div>`).join('');
+const tip=document.getElementById('tip'),tc=document.getElementById('tipc');let pinned=null;
+function fill(ch,full){const k=ch.dataset.k,l=CUR[+ch.dataset.l],role=l.c[+ch.dataset.j][1],[n,t,intro,news]=CO[k];const b=k==='TSLAE'?'TSLA':k;const others=(where[b]||[]).filter(x=>x!==l.n);const dp=DP[b];
+let h=`<h3>${esc(n)}</h3><div class="tk">${esc(t)} · 位于「${esc(l.n)}」层 · ${LB[l.v]}</div><p>${esc(intro)}</p>`;
+if(full&&dp){if(dp.b)h+=`<div class="k">商业模式</div><p>${esc(dp.b)}</p>`;if(dp.d)h+=`<div class="k">关键数据</div><ul>${dp.d.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;h+=`<div class="k">命门 / 风险</div><p>${esc(dp.m)}</p><div class="src">来源：${esc(dp.s)}</div>`}
+const eb=ER[b];if(full){h+=`<div class="k">最近一次财报</div>`;if(eb&&eb.l){h+=`<p class="er"><span class="d">${esc(eb.l)}</span></p>${eb.p&&eb.p.length?`<ul>${eb.p.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${eb.x?`<p>${esc(eb.x)}</p>`:''}${eb.t?`<p class="nx">${esc(eb.t)}</p>`:''}${eb.n?`<p class="nx">下次财报：${esc(eb.n)}</p>`:''}${/^\d/.test(eb.n||'')||eb.l.includes('发布')||eb.l.includes('季度')?'<div class="src">数字来源：Finnhub（实际 vs 一致预期）与 outputs 视频总结</div>':''}`}else{h+=`<p>${/未上市|政策|中国实验室|阿里旗下|SpaceX 旗下|黑石旗下/.test(t)?'非上市公司或非公司实体，没有公开财报':'资料与 Finnhub 中暂无'}</p>`}}else if(eb&&eb.p&&eb.p.length){h+=`<div class="k">最近一次财报</div><p>${esc(eb.p[0])}</p>`}
+h+=`<div class="k">与本层的关系</div><p>${esc(role)}</p><div class="k">近期新闻</div>${news.length?`<ul>${news.map(([d,x])=>`<li><span class="d">${esc(d)}</span>${esc(x)}</li>`).join('')}</ul>`:'<p>资料里暂无近期新闻</p>'}`;
+if(others.length)h+=`<div class="also">也出现在：${others.map(esc).join('、')}</div>`;
+if(!full&&dp)h+=`<div class="more">点击查看${dp.s===RA?'研究档案':'深度拆解'}</div>`;
+tc.innerHTML=h}
+function place(ch){const r=ch.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;let x=Math.min(Math.max(12,r.left),innerWidth-w-12),y=r.bottom+8;if(y+h>innerHeight-12)y=Math.max(12,r.top-h-8);tip.style.left=x+'px';tip.style.top=y+'px'}
+function show(ch,full){fill(ch,full);tip.classList.add('on');tip.scrollTop=0;place(ch)}
+function hide(){if(!pinned)tip.classList.remove('on')}
+stack.addEventListener('mouseover',e=>{const ch=e.target.closest('.chip');if(ch&&!pinned)show(ch)});
+stack.addEventListener('mouseout',e=>{const ch=e.target.closest('.chip');if(ch&&!ch.contains(e.relatedTarget))hide()});
+stack.addEventListener('focusin',e=>{const ch=e.target.closest('.chip');if(ch&&!pinned)show(ch)});
+stack.addEventListener('focusout',e=>{if(e.target.closest('.chip'))hide()});
+stack.addEventListener('click',e=>{const ch=e.target.closest('.chip');if(ch){e.stopPropagation();if(pinned===ch){pinned=null;tip.classList.remove('pin','on');return}pinned=ch;tip.classList.add('pin');show(ch,true);return}const h=e.target.closest('.lh');if(h)toggle(h)});
+stack.addEventListener('keydown',e=>{const h=e.target.closest('.lh');if(h&&e.target===h&&(e.key==='Enter'||e.key===' ')){e.preventDefault();toggle(h)}if(e.key==='Escape'){pinned=null;tip.classList.remove('pin','on')}});
+function toggle(h){const ly=h.parentElement,o=ly.classList.toggle('open');h.setAttribute('aria-expanded',o)}
+tip.querySelector('.x').addEventListener('click',()=>{pinned=null;tip.classList.remove('pin','on')});
+document.addEventListener('click',e=>{if(pinned&&!tip.contains(e.target)){pinned=null;tip.classList.remove('pin','on')}});
+addEventListener('scroll',()=>{if(pinned)place(pinned);else tip.classList.remove('on')},{passive:true});
+let f='all';const q=document.getElementById('q');
+function apply(){const s=q.value.trim().toLowerCase();document.querySelectorAll('.layer').forEach(ly=>{const ok=f==='all'||ly.dataset.v===f||ly.dataset.v==='x';let any=false;ly.querySelectorAll('.chip').forEach(c=>{const m=s&&c.textContent.toLowerCase().includes(s);c.classList.toggle('hit',!!m);c.classList.toggle('miss',!!s&&!m);if(m)any=true});ly.classList.toggle('dim',!ok||(!!s&&!any))})}
+document.querySelectorAll('.pill[data-f]').forEach(p=>p.addEventListener('click',()=>{f=p.dataset.f;document.querySelectorAll('.pill[data-f]').forEach(x=>x.setAttribute('aria-pressed',x===p));try{localStorage.setItem('aimap-f',f)}catch(_){}apply()}));
+q.addEventListener('input',apply);
+document.querySelectorAll('.mode').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.m;document.querySelectorAll('.mode').forEach(x=>x.setAttribute('aria-pressed',x===b));pinned=null;tip.classList.remove('pin','on');render();if(window.rigRender)rigRender()}));
+render();
+try{const sf=localStorage.getItem('aimap-f');if(sf){const p=document.querySelector(`.pill[data-f="${sf}"]`);if(p)p.click()}}catch(_){}
+{
+const PT=[
+{id:'cool',n:'液冷冷板',f:'压在芯片上方，冷却液带走 GPU 和 HBM 的热量；NVL72 是整柜液冷。',
+ us:{v:'g',st:'不是瓶颈',s:['维谛技术（VRT）','英维克*'],k:['英伟达称 Vera Rubin 可用 45°C 温水运行，不需要冷水机组','美国多数数据中心仍保留冷机']},
+ cn:{v:'g',st:'不是瓶颈',s:['英维克*','华为数字能源*'],k:['乌兰察布园区液冷与风冷服务器共用一套水回路，没有中央冷水机组（SemiAnalysis，11/09）']}},
+{id:'gpu',n:'GPU 计算芯片',f:'真正做矩阵运算的硅片。Blackwell 由两颗满尺寸芯片拼成一个 GPU。',
+ us:{v:'o',st:'设计不缺，晶圆紧',s:['英伟达（NVDA）设计','台积电（TSM）代工','超威半导体（AMD）/ 谷歌 TPU / 亚马逊 Trainium 竞争'],k:['Blackwell Ultra FP4 理论算力约 15,000 TFLOPS','Vera Rubin 每 GW 价值量约 500 亿美元（BG2）','台积电 3nm 月产能 2027 年底约 20 万片（高盛）']},
+ cn:{v:'r',st:'硬件落后约 5 年',s:['华为昇腾','平头哥（阿里旗下）','中芯国际*代工'],k:['昇腾 950PR 绝对算力介于 A100 和 MI300X 之间，功耗约 600W（SemiAnalysis，10/25）','4 张华为卡才抵 1 张英伟达卡，上市晚约 2 年']}},
+{id:'hbm',n:'HBM 高带宽内存',f:'竖着堆叠的 DRAM，紧贴 GPU 放在中介层上，决定能放多大的模型、跑多快。',
+ us:{v:'r',st:'售罄至 2029',s:['SK海力士（000660.KS）','三星电子（005930.KS）','美光科技（MU）'],k:['GB300 每颗约 288GB、带宽 8.0TB/s（Trainium3 为其一半容量，SemiAnalysis）','HBM4（2027）对英伟达报价约 3.0–3.3 美元/Gb','SK海力士 HBM 份额 56.4%']},
+ cn:{v:'r',st:'国产 HBM 缺位',s:['长鑫存储（未涉及 HBM）','华为（与计算芯粒一起分档）'],k:['昇腾 950PR 配 128 GiB HBM','华为把计算芯粒和 HBM 一起分档，弱内存配弱计算，说明良率压力大']}},
+{id:'cowos',n:'CoWoS 硅中介层',f:'一块大硅片，把 GPU 和 HBM 并排连在一起，走成千上万根细线。',
+ us:{v:'o',st:'在快速扩产',s:['台积电（TSM）','日月光（ASX）'],k:['CoWoS 产能 2025 年 67.5 万片 → 2027 年 273 万 → 2028 年 348 万（高盛）','HBM 改用混合键合推迟到 2029 年后']},
+ cn:{v:'r',st:'先进封装受限',s:['长电科技*','通富微电*'],k:['outputs 中没有中国先进封装的产能数据']}},
+{id:'sub',n:'ABF 封装基板',f:'中介层下面的多层有机基板，把芯片信号扇出到主板。封装越大越容易翘曲。',
+ us:{v:'o',st:'供不应求',s:['揖斐电（4062.T）','欣兴电子*'],k:['黄仁勋：大封装基板翘曲问题导致供不应求（BG2，10/16）','英特尔供货也受封装基板短缺制约']},
+ cn:{v:'o',st:'追赶中',s:['深南电路*','兴森科技*'],k:['outputs 中没有相关数据']}},
+{id:'cpu',n:'CPU',f:'调度任务、跑智能体的工具调用和数据预处理；NVL72 每块托盘配 Grace/Vera CPU。',
+ us:{v:'o',st:'需求超预期',s:['英伟达 Grace/Vera（Arm 架构）','超威半导体（AMD）EPYC','英特尔（INTC）至强'],k:['AMD 明年服务器收入增速上调到约 100%，智能体是新驱动力（11/07）','英伟达 Vera CPU 单独销售，FY28 预计翻倍']},
+ cn:{v:'o',st:'有国产替代',s:['华为鲲鹏*','海光信息*'],k:['海光与 AMD 的合资是 2019 年的老问题，被 Hunterbrook 做空报告重提（11/20）']}},
+{id:'dram',n:'系统内存 LPDDR / DDR5',f:'CPU 旁边的内存。智能体长上下文推理时，KV 缓存会从 HBM 卸载到这里。',
+ us:{v:'r',st:'紧，价格见顶',s:['美光科技（MU）','三星电子','SK海力士'],k:['KV 缓存从 HBM 卸载到主机 DRAM 的比例从 6% 升到 40%（SemiAnalysis，10/04）','大摩：内存约占 AI 服务器物料成本 60%（含 HBM）']},
+ cn:{v:'o',st:'通用 DRAM 在追',s:['长鑫存储'],k:['长鑫 4F² 架构 DDR5 预计年底推出，离量产尚远（10/14）']}},
+{id:'pcb',n:'计算托盘主板',f:'承载 GPU 模块、CPU 和内存的主板；一个 NVL72 机柜有 18 块计算托盘。',
+ us:{v:'g',st:'不是瓶颈',s:['鸿海*','戴尔（DELL）','超微电脑*'],k:['戴尔 Q3 营收 549 亿美元，大幅超预期（Finnhub，11/24）','超微联合创始人涉 25 亿美元服务器走私案被起诉（SemiAnalysis，11/14）']},
+ cn:{v:'g',st:'不是瓶颈',s:['浪潮信息*','华为'],k:['outputs 中没有相关数据']}},
+{id:'nvl',n:'NVLink 交换托盘',f:'机柜中间的交换机，把 72 颗 GPU 连成一台"大 GPU"。',
+ us:{v:'o',st:'偏紧',s:['英伟达 NVLink','阿斯特拉实验室（ALAB）','博通（AVGO）以太网'],k:['亚马逊 Trainium3 第二代交换托盘 all-to-all 带宽提升 2.8 倍，用阿斯特拉 Scorpio X 芯片（11/28）']},
+ cn:{v:'o',st:'自研超节点',s:['华为*'],k:['outputs 中没有相关数据']}},
+{id:'nic',n:'网卡与光模块',f:'把机柜接到其他机柜：网卡出电信号，光模块转成光信号走光纤。',
+ us:{v:'o',st:'光器件偏紧',s:['英伟达 ConnectX','迈威尔科技（MRVL）DSP','鲁门特姆（LITE）激光器','中际旭创* / 新易盛*'],k:['鲁门特姆订单排到 2029 年初，客户开始预订 2030 年产能','黄仁勋：硅光子供不应求（10/16）','SpaceX Project SPAM 机架用的光纤只有别家一半']},
+ cn:{v:'g',st:'中国是主要供应国',s:['中际旭创*','新易盛*','光迅科技*'],k:['中国光模块厂商同时大量供应美国链（常识补充）']}},
+{id:'ssd',n:'SSD 存储',f:'存模型权重、数据集和检查点，长上下文推理也会把部分缓存放到这里。',
+ us:{v:'o',st:'缺口收窄',s:['闪迪（SNDK）','Solidigm（SK海力士旗下）','三星电子','Everpure（P）全闪存系统'],k:['NAND 现货两周跌约 20%（大摩，11/12）','铠侠 NAND 均价涨幅从 70% 放缓到 20%（10/31）']},
+ cn:{v:'o',st:'有国产',s:['长江存储'],k:['outputs 中没有相关数据']}},
+{id:'psu',n:'电源与配电',f:'把电网或现场发电的电变成机柜用的直流；机柜功率越高，配电越难。',
+ us:{v:'o',st:'机柜层不缺，电网紧',s:['维谛技术（VRT）','ABB 集团（ABBN）','GE 维诺瓦（GEV）、布鲁姆能源（BE）表后发电'],k:['英伟达为 Kyber（约 600kW/机架）推动 800V 直流','美国约 97% 的数据中心仍用交流 UPS','并网排队 5–10 年']},
+ cn:{v:'g',st:'不是瓶颈',s:['远景集团（800V 直流）','华为数字能源*'],k:['乌兰察布用固态变压器把 10kV 交流直接变成 800V 直流，省掉低压变压器、UPS 和整流（11/09）','中国约四分之一新建数据中心用直流']}},
+{id:'rack',n:'整柜系统',f:'把 18 块计算托盘、9 块交换托盘、电源和液冷装进一个机柜，按整柜卖给云厂商。',
+ us:{v:'g',st:'不是瓶颈',s:['英伟达（整柜方案）','鸿海*','戴尔（DELL）'],k:['英伟达卖的是 72 颗 GPU 互联、液冷的整柜系统，毛利率约 75%（危机投资实验室）']},
+ cn:{v:'o',st:'超节点方案',s:['华为','浪潮信息*'],k:['outputs 中没有相关数据']}}
+];
+
+PT.find(x=>x.id==='pcb').n='计算托盘';
+PT.find(x=>x.id==='pcb').f='一块托盘上有 4 颗 GPU 封装、2 颗 Grace CPU、系统内存、网卡和 SSD；一个 NVL72 机柜装 18 块。';
+PT.find(x=>x.id==='nvl').f='机柜中段的 9 块交换托盘，每块计算托盘的 GPU 都经过铜缆背板接到这里，72 颗 GPU 因此像一台"大 GPU"。';
+PT.find(x=>x.id==='nic').f='机柜之间的连接：托盘里的网卡出电信号，插在网卡上的光模块转成光信号，走光纤到其他机柜。';
+PT.find(x=>x.id==='ssd').f='装在每块计算托盘前面板，存模型权重、数据集和检查点。';
+PT.find(x=>x.id==='psu').f='机柜上下两端的电源架把电网或现场发电的电变成直流，经机柜背面的母排分到每块托盘。';
+PT.push(
+{id:'spine',n:'NVLink 铜缆背板',f:'机柜背面成捆的铜缆，把 18 块计算托盘接到 9 块交换托盘。机柜内用铜不用光，省电也便宜。',
+ us:{v:'n',st:'资料不足',s:['英伟达（设计）','安费诺*（连接器与线缆）'],k:['outputs 中没有铜缆背板的数据']},
+ cn:{v:'n',st:'资料不足',s:['华为*'],k:['outputs 中没有相关数据']}},
+{id:'manifold',n:'液冷分配与 CDU',f:'机柜侧面的供液、回液分配管，连到冷却分配单元（CDU），再分到每块托盘的冷板。',
+ us:{v:'g',st:'不是瓶颈',s:['维谛技术（VRT）','英维克*'],k:['英伟达称 Vera Rubin 可用 45°C 温水运行，不需要冷水机组','美国多数数据中心仍保留冷机']},
+ cn:{v:'g',st:'不是瓶颈',s:['英维克*','华为数字能源*'],k:['乌兰察布园区液冷与风冷服务器共用一套水回路，没有中央冷水机组（SemiAnalysis，11/09）']}}
+);
+PT.find(x=>x.id==='ssd').us.s=['三星电子（005930.KS）','Solidigm（SK海力士旗下）','铠侠（285A.T）','闪迪（SNDK）'];
+PT.push({id:'stor',n:'存储集群',f:'GPU 机柜外面单独的存储机柜：全闪存阵列放常用的训练数据和检查点，机械硬盘放冷数据。通过网络把数据成批送到计算托盘，训练中途定期把模型状态写回来，出故障时从这里恢复。',
+ us:{v:'o',st:'缺口收窄、在扩产',s:['Everpure（P）全闪存阵列','希捷科技（STX）机械硬盘','西部数据（WDC）机械硬盘','NetApp* / DDN*'],k:['Everpure Q3 FY27 营收 14.6 亿美元（+51%）；它买 NAND 做阵列，NAND 降价对它是利好','Everpure 给 Meta 等超大规模云授权 DirectFlash，主要替代机械硬盘','西部数据毛利率 58.1%，下季指引 60.5%；东芝计划 2027 财年硬盘产能翻倍']},
+ cn:{v:'o',st:'有国产',s:['华为 OceanStor*','长江存储（NAND）'],k:['outputs 中没有相关数据']}});
+const KIT={
+rack:['一间完整的后厨','18 个灶台工位、9 个传菜调度台、燃气总阀和冷水循环，全部装在一间后厨里，按"整间厨房"交付给餐饮集团（云厂商）。'],
+pcb:['一个灶台工位','4 口灶（GPU）配 2 个配菜员（CPU），手边有备菜盘和小冰箱（内存），前面是出菜窗口（网卡），抽屉里放当天的整箱食材（SSD）。'],
+nvl:['传菜调度台','让 72 口锅随时互相递半成品，整间厨房能像一口超大的锅那样一起做一道大菜（一个大模型）。'],
+spine:['墙里的传菜滑道','工位和调度台之间的短距离滑道。距离近，用便宜的手推滑道（铜缆）就够了，不必派无人机（光纤）。'],
+psu:['燃气总阀和管道','电网是市政燃气，表后发电是自备燃气罐；电源架是总阀，母排是沿墙的燃气管，分到每一口灶。'],
+manifold:['中央冷水循环','CDU 是中央冷水机，供液、回液管把冷水送到每个工位，再把热水抽回去降温。'],
+nic:['出菜窗口和城市快递','一间厨房做不完的大单，要和其他厨房协作：出菜窗口（网卡）打包，快递干线（光模块和光纤）送到别的后厨。'],
+stor:['中央仓库和冷库','大宗食材（训练数据）和做到一半的半成品备份（检查点）都放这里，按需配送到工位。Everpure 卖的是冷库货架系统，它自己不种菜（不生产 NAND）。'],
+ssd:['工位抽屉','放今天要用的整箱食材，比去中央仓库拿快，但比备菜盘、小冰箱慢。'],
+cpu:['配菜员兼调度','切配、下单、安排先炒哪道菜（任务调度、工具调用、数据预处理）。智能体越多，要协调的单子越多，配菜员也要加人。'],
+dram:['工位下的小冰箱','比备菜盘大，但要弯腰去拿。备菜盘放不下的配料（KV 缓存）先挪到这里。'],
+cool:['压在锅上的冷水罩','直接贴着锅把热量带走。锅太烫，大厨就得放慢火力（芯片降频）。'],
+gpu:['灶眼和大厨','真正炒菜的地方（做矩阵运算）。一颗 Blackwell 封装里有两口锅背靠背。锅本身由铸造厂（台积电）打出来，打锅的模具机（阿斯麦 EUV）全世界只有一家会做。'],
+hbm:['锅边的备菜盘','伸手就够、拿得最快，但盘子小。盘子越多越大，一次能炒的量（模型和上下文）就越大，所以最抢手。'],
+cowos:['灶台台面','锅和 8 个备菜盘并排摆在同一块台面上，中间有成千上万条细小滑道直接递菜。台面不够大，锅和盘就摆不下。'],
+sub:['台面下的柜体和管线','把燃气、水和信号从地下接到台面上。台面越大，柜体越容易变形（基板翘曲）。']};
+const FD={
+rack:'一个 NVL72 机柜把 18 块计算托盘、9 块 NVLink 交换托盘、上下两端的电源架和侧面的液冷管路装在一起，作为一个整体卖给云厂商；72 颗 GPU 在机柜内全互联，可以当成一台机器训练或推理一个大模型。',
+pcb:'计算托盘是机柜里的基本单元：一块托盘上有 4 颗 GPU 封装、2 颗 Grace CPU、CPU 的 LPDDR 内存、网卡和 SSD。后端插进机柜背板拿电、拿冷却液、接 NVLink，前面板接网线。一个 NVL72 机柜装 18 块。',
+nvl:'9 块交换托盘夹在机柜中段。每颗 GPU 都经过背板铜缆接到这里，任意两颗 GPU 之间都能高速直连，所以 72 颗 GPU 像一台"大 GPU"，训练时可以把一个大模型切开分到所有 GPU 上。',
+psu:'机柜上下两端的电源架把交流电（来自电网，或燃气轮机、燃料电池等表后发电）变成直流，经机柜背面的母排分到每块托盘，再由托盘上的稳压模块送进芯片。机柜功率越高，配电越难，所以英伟达在推 800V 直流。',
+nic:'机柜之间的连接（scale-out）：托盘里的网卡把数据打包成网络信号，插在网卡上的光模块把电信号转成光信号，走光纤到其他机柜。训练一个超大模型要成千上万颗 GPU，跨机柜的通信全靠这一层。',
+ssd:'装在每块计算托盘前面板的本地固态硬盘，存这块托盘马上要用的模型权重、数据片段和临时文件。容量和速度介于内存和存储集群之间。',
+cpu:'GPU 擅长大规模并行计算，但调度、逻辑判断、数据预处理和智能体的工具调用要靠 CPU。NVL72 每块托盘配 2 颗 Grace（下一代 Vera），通过 NVLink-C2C 和 GPU 高速相连，也能把 CPU 内存借给 GPU 用。',
+dram:'CPU 旁边的 LPDDR 内存，容量比 HBM 大、速度慢。长上下文推理时，GPU 的 HBM 放不下的 KV 缓存会被卸载到这里，需要时再拿回 HBM。',
+cool:'贴在 GPU 和 HBM 上方的金属冷板，内部有冷却液流过，直接把芯片的热量带走。NVL72 这种机柜功率太高，风冷已经吹不动，必须液冷。',
+gpu:'封装里真正做计算的硅片。Blackwell 由两颗满尺寸芯片拼成一个 GPU，中间用高速连接让两颗芯片像一颗一样工作。芯片由台积电用 4nm/3nm 工艺制造，这一步依赖阿斯麦的光刻机。',
+hbm:'把多层 DRAM 芯片竖着堆起来、紧贴 GPU 放在中介层上的内存。决定一颗 GPU 能装下多大的模型、多长的上下文，以及每秒能读多少数据；推理的解码速度主要受它的带宽限制。',
+cowos:'台积电的先进封装技术：一块大硅片（中介层）上同时放 GPU 芯片和 HBM，中间走成千上万根极细的连线，让 GPU 和 HBM 之间的带宽远高于主板走线。没有 CoWoS 产能，芯片和 HBM 造出来也装不到一起。',
+sub:'中介层下面的多层有机基板，把芯片上密密麻麻的信号、电源"扇出"成主板能接的焊点。AI 芯片的封装越来越大，基板容易翘曲，良率和产能都受影响。'};
+PT.forEach(p=>{if(FD[p.id])p.f=FD[p.id];if(KIT[p.id])p.kit=KIT[p.id]});
+const COL={cool:'#b87a4b',gpu:'#3a4a7a',hbm:'#8d93b0',cowos:'#6b7fa8',sub:'#7a5a33'};
+let S=.8;const c30=.866,s30=.5;
+function P(ox,oy,x,y,z){return[ox+(x-y)*c30*S,oy+(x+y)*s30*S-z*S]}
+function sh(hex,f){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const m=v=>Math.max(0,Math.min(255,Math.round(v*f)));return`rgb(${m(r)},${m(g)},${m(b)})`}
+function box(ox,oy,x,y,z,w,d,h,id){const pt=(a,b,c)=>P(ox,oy,a,b,c).map(v=>v.toFixed(1)).join(',');const c=COL[id];
+const top=[pt(x,y,z+h),pt(x+w,y,z+h),pt(x+w,y+d,z+h),pt(x,y+d,z+h)].join(' ');
+const left=[pt(x,y+d,z+h),pt(x+w,y+d,z+h),pt(x+w,y+d,z),pt(x,y+d,z)].join(' ');
+const right=[pt(x+w,y,z+h),pt(x+w,y+d,z+h),pt(x+w,y+d,z),pt(x+w,y,z)].join(' ');
+return`<g class="pt" data-p="${id}"><polygon points="${left}" fill="${sh(c,.75)}"/><polygon points="${right}" fill="${sh(c,.55)}"/><polygon points="${top}" fill="${sh(c,1.15)}" stroke="${sh(c,1.5)}" stroke-width=".6"/></g>`}
+const fl=(t,d)=>`<path class="fl fl-${t}" d="${d}"/>`;
+const R=(id,x,y,w,h,fill,z,extra)=>`<rect class="pt" data-p="${id}"${z?` data-z="${z}"`:''} x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${fill}"${extra||''}/>`;
+const T=(x,y,s,a,id,cls)=>`<text class="${cls||'plab'}"${id?` data-p="${id}"`:''} x="${x}" y="${y}" text-anchor="${a||'start'}">${s}</text>`;
+function drawRack(){let g='',y=40;const yc={c:[],s:[]};
+g+=`<g class="pt" data-p="psu"><rect x="40" y="56" width="160" height="56" rx="6" fill="#3a2f26" stroke="#a88a6a"/>${T(120,80,'电网 / 表后发电','middle','psu','blab')}${T(120,100,'送到机柜电源架','middle','psu','slab')}</g>`;
+g+=`<g class="pt" data-p="nic"><rect x="620" y="70" width="160" height="56" rx="6" fill="#203a3a" stroke="#6fa8a2"/>${T(700,94,'其他机柜','middle','nic','blab')}${T(700,114,'光纤 scale-out','middle','nic','slab')}</g>`;
+g+=`<g class="pt" data-p="manifold"><rect x="620" y="420" width="160" height="56" rx="6" fill="#1f3350" stroke="#6f93c8"/>${T(700,444,'CDU / 冷却系统','middle','manifold','blab')}${T(700,464,'供液、回液','middle','manifold','slab')}</g>`;
+g+=`<g class="pt" data-p="stor"><rect x="40" y="420" width="160" height="56" rx="6" fill="#2a2f48" stroke="#8a93c8"/>${T(120,444,'存储集群','middle','stor','blab')}${T(120,464,'全闪存阵列 + 机械硬盘','middle','stor','slab')}</g>`;
+g+=`<rect class="pt" data-p="rack" x="300" y="30" width="220" height="500" rx="6" fill="#141c44" stroke="#8f99c8"/>`;
+const slot=(id,h,fill,z,k)=>{const s=R(id,312,y,196,h-2,fill,z);if(k)yc[k].push(y+h/2-1);y+=h;return s};
+const grp=[];let a;
+a=y;for(let i=0;i<2;i++)g+=slot('psu',18,'#6e5a4b');grp.push(['电源架',a,y,'psu']);
+a=y;for(let i=0;i<10;i++)g+=slot('pcb',16,'#1f5a4a','tray','c');grp.push(['计算托盘 ×10',a,y,'pcb']);const cTop=a;
+a=y;for(let i=0;i<9;i++)g+=slot('nvl',13,'#4b556e',0,'s');grp.push(['NVLink 交换托盘 ×9',a,y,'nvl']);
+a=y;for(let i=0;i<8;i++)g+=slot('pcb',16,'#1f5a4a','tray','c');grp.push(['计算托盘 ×8',a,y,'pcb']);const cBot=y;
+a=y;for(let i=0;i<2;i++)g+=slot('psu',18,'#6e5a4b');grp.push(['电源架',a,y,'psu']);
+g+=R('spine',284,cTop,10,cBot-cTop,'#b07a3a');
+g+=`<g class="pt" data-p="manifold"><rect x="524" y="40" width="7" height="${y-40}" fill="#3d6a9e"/><rect x="535" y="40" width="7" height="${y-40}" fill="#9e4a3d"/></g>`;
+grp.forEach(([t,a,b,id])=>{g+=T(552,(a+b)/2+4,t,'start',id)});
+g+=T(276,(cTop+cBot)/2,'NVLink','end','spine')+T(276,(cTop+cBot)/2+18,'铜缆背板','end','spine');
+const C1=yc.c,S1=yc.s;
+[[C1[1],S1[2]],[C1[6],S1[4]],[C1[12],S1[6]],[C1[16],S1[3]]].forEach(([u,v])=>g+=fl('d',`M312 ${u} H289 V${v} H312`));
+[C1[2],C1[8]].forEach(u=>g+=fl('d',`M508 ${u} H600 V98 H620`));
+g+=fl('d',`M200 448 H268 V${C1[15]} H312`)+fl('d',`M200 456 H262 V${C1[11]} H312`);
+g+=fl('p','M200 84 H250 V49 H312')+fl('p',`M200 100 H240 V${y-18} H312`)+fl('p',`M304 49 V${y-18}`);
+g+=fl('h',`M620 448 H527`)+fl('h',`M538 40 V22 H600 V430 H620`);
+[C1[3],C1[9],C1[14]].forEach(u=>g+=fl('h',`M524 ${u} H508`));
+return g}
+function drawTray(){let g='';
+g+=R('pcb',110,70,600,400,'#1f5a4a',0,' stroke="#4fa58a"');
+g+=T(410,58,'后端：接机柜背板、母排和液冷','middle','','slab')+T(410,494,'前面板：网卡光口与 SSD','middle','','slab');
+g+=R('spine',150,74,300,16,'#b07a3a')+T(300,86,'NVLink 连接器','middle','spine','ilab');
+g+=R('psu',490,74,100,16,'#8a6a4a')+T(540,86,'电源母排','middle','psu','ilab');
+g+=R('manifold',610,74,80,16,'#3d6a9e')+T(650,86,'液冷快接','middle','manifold','ilab');
+[[150,120],[290,120],[150,270],[290,270]].forEach(([x,y])=>{g+=`<g class="pt" data-p="gpu" data-z="pkg"><rect x="${x}" y="${y}" width="120" height="120" rx="4" fill="#7a5a33"/><rect x="${x+10}" y="${y+10}" width="100" height="100" rx="2" fill="#6b7fa8"/><rect x="${x+30}" y="${y+16}" width="27" height="88" fill="#2c3a66"/><rect x="${x+63}" y="${y+16}" width="27" height="88" fill="#2c3a66"/>${[0,1,2,3].map(i=>`<rect x="${x+14}" y="${y+16+i*22}" width="12" height="18" fill="#8d93b0"/><rect x="${x+94}" y="${y+16+i*22}" width="12" height="18" fill="#8d93b0"/>`).join('')}</g>`+T(x+60,y+64,'GPU','middle','gpu','ilab')});
+[[450,130],[450,280]].forEach(([x,y])=>{g+=R('cpu',x,y,90,90,'#2f3d66')+T(x+45,y+50,'Grace CPU','middle','cpu','ilab');for(let i=0;i<3;i++)g+=R('dram',x+100,y+6+i*28,40,18,'#5b6b8c')});
+g+=T(620,126,'LPDDR','middle','dram','slab');
+[150,250,350,450].forEach(x=>{g+=R('nic',x,408,80,36,'#4b6e6a')+T(x+40,431,'网卡','middle','nic','ilab')+R('nic',x+16,458,18,10,'#9fd3c7')+R('nic',x+46,458,18,10,'#9fd3c7')});
+for(let i=0;i<4;i++)g+=R('ssd',580+i*28,360,18,96,'#55607a');g+=T(622,350,'SSD','middle','ssd','plab');
+g+=`<path class="pt tube" data-p="cool" d="M650 90 V108 H350 V150 M350 108 H210 V150 M650 108 V255 H350 V300 M350 255 H210 V300 M650 175 H540 M650 325 H540" fill="none" stroke="#c98a56" stroke-width="5" stroke-linecap="round" opacity=".9"/>`;
+g+=fl('d','M410 180 H450 M410 330 H450 M210 120 V90 M350 120 V90 M150 330 H130 V90 M410 300 H430 V90 M210 390 V408 M350 390 V408 M190 444 V470 M390 444 V470');
+g+=fl('p','M540 90 V100 H495 V130 M540 100 H120 V360 H150 M520 100 V280');
+g+=fl('h','M650 90 V108 H350 V150 M350 108 H210 V150 M650 108 V255 H350 V300 M350 255 H210 V300 M650 175 H540 M650 325 H540');
+return g}
+function drawPkg(){const a=400,b=215;S=1.15;let g='';
+g+=box(a,b,65,45,0,170,130,8,'sub');
+g+=box(a,b,75,55,80,150,110,5,'cowos');
+for(let i=0;i<4;i++)g+=box(a,b,79,59+i*26,85,16,20,14,'hbm');
+g+=box(a,b,100,65,85,48,90,7,'gpu')+box(a,b,152,65,85,48,90,7,'gpu');
+for(let i=0;i<4;i++)g+=box(a,b,205,59+i*26,85,16,20,14,'hbm');
+g+=box(a,b,65,45,190,170,130,12,'cool');
+const q=(id,x,y,z,t,dy)=>{const p=P(a,b,x,y,z);return`<polyline points="${p[0]},${p[1]} 200,${p[1]+(dy||0)} 186,${p[1]+(dy||0)}" fill="none" stroke="#56609a" stroke-width=".7"/>`+T(180,p[1]+(dy||0)+4,t,'end',id)};
+g+=q('cool',65,175,196,'液冷冷板')+q('gpu',100,155,90,'GPU 计算芯片 ×2',-2)+q('hbm',79,163,99,'HBM ×8',-30)+q('cowos',75,165,82,'CoWoS 中介层',26)+q('sub',65,175,4,'ABF 基板');
+const pp=(x,y,z)=>P(a,b,x,y,z).map(v=>v.toFixed(1)).join(' ');
+let d='';for(let i=0;i<4;i++){d+=`M${pp(95,69+i*26,99)} L${pp(110,69+i*26+12,92)} M${pp(205,69+i*26,99)} L${pp(190,69+i*26+12,92)} `}g+=fl('d',d);
+g+=fl('p',`M${pp(150,110,-55)} L${pp(150,110,92)} M${pp(124,110,-55)} L${pp(124,110,92)}`);
+g+=fl('h',`M${pp(124,110,92)} L${pp(124,110,190)} M${pp(176,110,92)} L${pp(176,110,190)} M${pp(235,110,196)} L${pp(300,110,196)}`);
+const e=P(a,b,150,110,-55);g+=T(e[0]+12,e[1]+4,'供电从主板经基板进芯片','start','','slab');
+const h=P(a,b,300,110,196);g+=T(h[0]+8,h[1]+4,'热量经冷板带走','start','','slab');
+S=.8;return g}
+const LV={rack:{n:'机柜',d:'一个 NVL72 机柜：上下是电源架，中间 18 块计算托盘夹着 9 块 NVLink 交换托盘，背面是铜缆背板，侧面是液冷分配管。左下的存储集群在机柜外面，通过网络供数据。点任意一块计算托盘放大。',p:['pcb','nvl','spine','psu','manifold','nic','stor','rack'],sel:'pcb'},
+tray:{n:'计算托盘',d:'一块计算托盘：4 颗 GPU 封装 + 2 颗 Grace CPU。后端接 NVLink 背板、电源母排和液冷快接头，前面板是网卡光口和 SSD。点 GPU 封装放大。',p:['gpu','cpu','dram','spine','psu','manifold','cool','nic','ssd','pcb'],sel:'gpu'},
+pkg:{n:'GPU 封装',d:'一颗 GPU 封装：两颗计算芯片和 8 颗 HBM 并排放在 CoWoS 中介层上，下面是 ABF 基板，上面压液冷冷板。',p:['cool','gpu','hbm','cowos','sub'],sel:'hbm'}};
+let lvl='rack',sel='pcb';const FLW={d:true,p:true,h:true};
+const svg=document.getElementById('rsvg');
+function draw(){svg.innerHTML=lvl==='rack'?drawRack():lvl==='tray'?drawTray():drawPkg();['d','p','h'].forEach(k=>svg.classList.toggle('no-'+k,!FLW[k]));
+document.querySelectorAll('.lvb').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===lvl));document.getElementById('lvd').textContent=LV[lvl].d;
+document.getElementById('lvup').hidden=lvl==='rack';list();card(LV[lvl].p.includes(sel)?sel:LV[lvl].sel)}
+const VL={r:'硬瓶颈',o:'紧张',g:'非供给瓶颈',n:'资料不足'};
+function card(id){sel=id;const p=PT.find(x=>x.id===id),m=p[mode]||p.us;const zoom=(lvl==='rack'&&id==='pcb')?'点击放大看托盘内部':(lvl==='tray'&&id==='gpu')?'点击放大看封装内部':'';
+document.getElementById('pcard').innerHTML=`<h3>${esc(p.n)}</h3>${p.kit?`<div class="kit"><b>厨房里的它：${esc(p.kit[0])}</b><span>${esc(p.kit[1])}</span></div>`:''}<div class="k2">具体作用</div><p class="pf">${esc(p.f)}</p><div class="pv" style="--c:${C[m.v]||'var(--n)'}"><b>${VL[m.v]}</b> ${esc(m.st)}</div><div class="k2">${mode==='us'?'美国链':'中国链'}供应商</div><ul>${m.s.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><div class="k2">关键数字</div><ul>${m.k.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${zoom?`<p class="zm">${zoom}</p>`:''}`;
+svg.querySelectorAll('[data-p]').forEach(e=>e.classList.toggle('on',e.dataset.p===id));document.querySelectorAll('#plist button').forEach(e=>e.classList.toggle('on',e.dataset.p===id))}
+function list(){document.getElementById('plist').innerHTML=LV[lvl].p.map(id=>{const p=PT.find(x=>x.id===id),m=p[mode]||p.us;return`<li><button data-p="${id}"><i class="dot" style="background:${C[m.v]||'var(--n)'}"></i>${esc(p.n)}</button></li>`}).join('')}
+window.rigRender=()=>{list();card(sel)};
+draw();
+const rs=document.getElementById('rig');
+rs.addEventListener('mouseover',e=>{const t=e.target.closest('[data-p]');if(t&&rs.contains(t))card(t.dataset.p)});
+rs.addEventListener('click',e=>{const z=e.target.closest('[data-z]');if(z&&svg.contains(z)){lvl=z.dataset.z;draw();return}const t=e.target.closest('[data-p]');if(t&&rs.contains(t))card(t.dataset.p)});
+rs.addEventListener('focusin',e=>{const t=e.target.closest('button[data-p]');if(t)card(t.dataset.p)});
+document.querySelectorAll('.lvb').forEach(b=>b.addEventListener('click',()=>{lvl=b.dataset.l;draw()}));
+document.getElementById('lvup').addEventListener('click',()=>{lvl=lvl==='pkg'?'tray':'rack';draw()});
+document.querySelectorAll('.flw').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.t;FLW[k]=!FLW[k];b.setAttribute('aria-pressed',FLW[k]);draw()}));
+
+}
+
+}
+</script>
+</body></html>
